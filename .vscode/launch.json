@@ -1,0 +1,31 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Run Go Backend",
+            "type": "go",
+            "request": "launch",
+            "mode": "auto",
+            "program": "${workspaceFolder}/BackEnd/main.go",
+            "args": [
+                "serve"
+            ],
+            "env": {},
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Run FrontEnd",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "flask",
+            "env": {
+                "FLASK_APP": "${workspaceFolder}/FrontEnd/main.py",
+                "FLASK_ENV": "development"
+            },
+            "args": [
+                "run",
+                "--debug"
+            ],
+        }
+    ]
+}
