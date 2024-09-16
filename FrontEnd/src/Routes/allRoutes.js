@@ -244,7 +244,52 @@ import RangeArea from "../pages/Charts/ApexCharts/RangeAreaCharts/Index";
 import FunnelChart from "../pages/Charts/ApexCharts/FunnelCharts/Index";
 import UiLink from "../pages/BaseUi/UiLinks/UiLinks";
 
+
+
+// Yeni reform sayfaları
+// import ReformDashboard from "../pages/reform-Dashboard";
+// import ReformProductList from "../pages/reform-Products/ProductList";
+// import ReformProductDetail from "../pages/reform-Products/ProductDetail";
+// import ReformInvoiceList from "../pages/reform-Invoices/InvoiceList";
+// import ReformInvoiceDetail from "../pages/reform-Invoices/InvoiceDetail";
+// import ReformCreateInvoice from "../pages/reform-Invoices/CreateInvoice";
+
+import ReformCalendarPage from "../pages/reform-Calendar";
+
+// import ReformCustomerList from "../pages/reform-Customers/CustomerList";
+// import ReformCustomerDetail from "../pages/reform-Customers/CustomerDetail";
+// import ReformSupplierList from "../pages/reform-Suppliers/SupplierList";
+// import ReformSupplierDetail from "../pages/reform-Suppliers/SupplierDetail";
+
+
+
 const authProtectedRoutes = [
+
+   // Reform Calendar route'unu güncelleyelim
+   { path: "/reform-calendar", component: <ReformCalendarPage /> },
+
+  // Reform Dashboard (Project Dashboard'u kullanıyoruz)
+  // { path: "/reform-dashboard", component: <DashboardProject /> },
+
+  // // Reform Products
+  // { path: "/reform-products/list", component: <ReformProductList /> },
+  // { path: "/reform-products/detail", component: <ReformProductDetail /> },
+
+  // // Reform Invoices
+  // { path: "/reform-invoices/list", component: <ReformInvoiceList /> },
+  // { path: "/reform-invoices/detail", component: <ReformInvoiceDetail /> },
+  // { path: "/reform-invoices/create", component: <ReformCreateInvoice /> },
+
+
+  // // Reform Customers
+  // { path: "/reform-customers/list", component: <ReformCustomerList /> },
+  // { path: "/reform-customers/detail", component: <ReformCustomerDetail /> },
+
+  // // Reform Suppliers
+  // { path: "/reform-suppliers/list", component: <ReformSupplierList /> },
+  // { path: "/reform-suppliers/detail", component: <ReformSupplierDetail /> },
+
+  // old Routes 
   { path: "/dashboard-analytics", component: <DashboardAnalytics /> },
   { path: "/dashboard-crm", component: <DashboardCrm /> },
   { path: "/dashboard", component: <DashboardEcommerce /> },

@@ -9,7 +9,7 @@ import VerticalLayout from "../Layouts/index";
 import { authProtectedRoutes, publicRoutes } from "./allRoutes";
 import { AuthProtected } from './AuthProtected';
 
-const Index = ({ pb }) => {
+const Index = () => {
     return (
         <React.Fragment>
             <Routes>
@@ -19,7 +19,7 @@ const Index = ({ pb }) => {
                             path={route.path}
                             element={
                                 <NonAuthLayout>
-                                    {React.cloneElement(route.component, { pb: pb })}
+                                    {route.component}
                                 </NonAuthLayout>
                             }
                             key={idx}
@@ -33,8 +33,8 @@ const Index = ({ pb }) => {
                         <Route
                             path={route.path}
                             element={
-                                <AuthProtected pb={pb}>
-                                    <VerticalLayout>{React.cloneElement(route.component, { pb: pb })}</VerticalLayout>
+                                <AuthProtected>
+                                    <VerticalLayout>{route.component}</VerticalLayout>
                                 </AuthProtected>}
                             key={idx}
                             exact={true}

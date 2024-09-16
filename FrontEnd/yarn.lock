@@ -10183,10 +10183,10 @@ react-dropzone@^14.2.3:
     file-selector "^0.6.0"
     prop-types "^15.8.1"
 
-react-dual-listbox@^6.0.1:
-  version "6.0.1"
-  resolved "https://registry.yarnpkg.com/react-dual-listbox/-/react-dual-listbox-6.0.1.tgz#50cd9506a01f5aec5798b46c1a6ef7103c516a60"
-  integrity sha512-LZi3Dj+sBcz18b0Bq2LNWRDAsMTg2bo/4HoJJFHf/Lb1ydJaUTU79Nw6865CL4IopWb7u16wK2sJk96fFS2uuQ==
+react-dual-listbox@^6.0.3:
+  version "6.0.3"
+  resolved "https://registry.yarnpkg.com/react-dual-listbox/-/react-dual-listbox-6.0.3.tgz#9a63250ca67a8f04d7607299e1dd109b9f5f3c01"
+  integrity sha512-8rVkwrRz4GobkarRmisKHCBWUN3EuVQruQmtvgocNg/HQ3Poc8zBUefDqC1PxDh3gKXQygFjG41zL1IIOEolgQ==
   dependencies:
     classnames "^2.2.5"
     lodash "^4.17.21"

@@ -15,17 +15,15 @@
         },
         {
             "name": "Run FrontEnd",
-            "type": "debugpy",
+            "type": "node",
             "request": "launch",
-            "module": "flask",
-            "env": {
-                "FLASK_APP": "${workspaceFolder}/FrontEnd/main.py",
-                "FLASK_ENV": "development"
-            },
-            "args": [
-                "run",
-                "--debug"
+            "runtimeExecutable": "yarn",
+            "runtimeArgs": [
+                "start"
             ],
-        }
+            "cwd": "${workspaceFolder}/FrontEnd",
+            "console": "integratedTerminal"
+        }                
+        
     ]
 }

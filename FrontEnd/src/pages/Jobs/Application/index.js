@@ -7,159 +7,145 @@ import {
   Container,
   Form,
   Input,
-  Nav,
-  NavItem,
   Row,
   UncontrolledTooltip,
   Modal,
-  ModalBody,
-  Label,
   Button,
-  NavLink
 } from "reactstrap";
 import Select from "react-select";
-import Flatpickr from "react-flatpickr";
 import DeleteModal from "../../../Components/Common/DeleteModal";
-
 import BreadCrumb from "../../../Components/Common/BreadCrumb";
-import { useSelector, useDispatch } from "react-redux";
-import { getApplicationList } from "../../../slices/thunks";
 import TableContainer from "../../../Components/Common/TableContainer";
 import { Link } from "react-router-dom";
 import {
-  AppId,
-  Designation,
-  Contact,
-  Status,
-  Type,
-} from "./ApplicationCol";
-import MultiUser from "../../../assets/images/users/multi-user.jpg";
-import { createSelector } from "reselect";
+  ProductId,
+  ProductName,
+  ProductCode,
+  StockQuantity,
+  KdvVatRate,
+  Currency,
+  Price,
+  Picture,
+  Description,
+  Supplier
+} from "./productCol";
+import { useSuppliers } from "./useSuppliers";
+import { pb } from "../../../App";
+import { applyFilter, search } from "./filterUtils";
+
 const Application = () => {
-  document.title = "Application | Velzon - React Admin & Dashboard Template";
+  document.title = "Products | Reform Yangin";
 
-  const option = [
-    {
-      options: [
-        { label: "Status", value: "Status" },
-        { label: "Approved", value: "Approved" },
-        { label: "New", value: "New" },
-        { label: "Pending", value: "Pending" },
-        { label: "Rejected", value: "Rejected" },
-      ],
-    },
-  ];
+  const [products, setProducts] = useState([]);
+  const [filteredProducts, setFilteredProducts] = useState([]);
+  const { suppliers, loading: suppliersLoading, error: suppliersError } = useSuppliers(pb);
 
-  const option1 = [
-    {
-      options: [
-        { label: "Select Options", value: "Select Options" },
-        { label: "Full Time", value: "Full Time" },
-        { label: "Part Time", value: "Part Time" },
-      ],
-    },
-  ];
-
-  const dispatch = useDispatch();
   const [show, setShow] = useState(false);
   const [deleteModal, setDeleteModal] = useState(false);
   const [deleteModalMulti, setDeleteModalMulti] = useState(false);
 
-  const handleClose = () => setShow(false);
-  // const handleShow = () => setShow(true);
+  const [filters, setFilters] = useState({
+    search: '',
+    stockStatus: { value: 'all', label: 'All Stock Status' },
+    supplier: { value: 'all', label: 'All Suppliers' },
+  });
 
-  const onClickDelete = (order) => {
+  const handleClose = () => setShow(false);
+
+  const onClickDelete = (product) => {
     setDeleteModal(true);
   };
 
-  const selectapplistData = createSelector(
-    (state) => state.Jobs,
-    (appList) => appList.appList
-  );
-  // Inside your component
-  const appList = useSelector(selectapplistData);
-
   useEffect(() => {
-    dispatch(getApplicationList());
-  }, [dispatch]);
+    const fetchProducts = async () => {
+      const fetchedProducts = await applyFilter({
+        ...filters,
+        stockStatus: filters.stockStatus.value,
+        supplier: filters.supplier.value === 'all' ? null : filters.supplier.value,
+      });
+      setProducts(fetchedProducts);
+      setFilteredProducts(fetchedProducts);
+    };
+
+    fetchProducts();
+  }, [filters]);
+
+  const handleSearch = (searchTerm) => {
+    setFilters(prev => ({ ...prev, search: searchTerm }));
+    const searchResults = search(products, searchTerm);
+    setFilteredProducts(searchResults);
+  };
+
+  const handleFilterChange = (filterName, value) => {
+    setFilters(prev => ({ ...prev, [filterName]: value }));
+  };
 
   const columns = useMemo(
     () => [
       {
         header: <input type="checkbox" className="form-check-input" id="checkBoxAll" />,
         cell: (cell) => {
-          return <input type="checkbox" className="orderCheckBox form-check-input" value={cell.getValue()} />;
+          return <input type="checkbox" className="productCheckBox form-check-input" value={cell.getValue()} />;
         },
         id: '#',
-        accessorKey: "_id",
+        accessorKey: "id",
         enableColumnFilter: false,
         enableSorting: false,
       },
       {
-        header: "Application ID",
+        header: <th className="sort" data-sort="product_id">Product ID</th>,
         accessorKey: "id",
         enableColumnFilter: false,
         cell: (cell) => {
-          return <AppId {...cell} />;
+          return <ProductId {...cell} />;
         },
       },
       {
-        header: "COMPANY NAME",
-        accessorKey: "company",
-        enableColumnFilter: false,
-        cell: (cell) => (
-          <>
-            <div className="d-flex align-items-center">
-              <div className="flex-shrink-0">
-                <img
-                  src={cell.getValue()[0]}
-                  alt=""
-                  className="avatar-xxs rounded-circle image_src object-fit-cover"
-                />
-              </div>
-              <div className="flex-grow-1 ms-2 ">
-                {cell.getValue()[1]}
-              </div>
-            </div>
-          </>
-        ),
-      },
-      {
-        header: "Designation",
-        accessorKey: "designation",
+        header: <th className="sort" data-sort="product_name">Product Name</th>,
+        accessorKey: "product_name",
         enableColumnFilter: false,
         cell: (cell) => {
-          return <Designation {...cell} />;
+          return <ProductName {...cell} />;
         },
       },
       {
-        header: "Apply Date",
-        accessorKey: "date",
-        enableColumnFilter: false,
-        cell: (cell) => <>{cell.getValue()} </>,
-      },
-      {
-        header: "Contact",
-        accessorKey: "contacts",
+        header: <th className="sort" data-sort="product_code">Product Code</th>,
+        accessorKey: "product_code",
         enableColumnFilter: false,
         cell: (cell) => {
-          return <Contact {...cell} />;
+          return <ProductCode {...cell} />;
         },
       },
       {
-        header: "Type",
-        accessorKey: "type",
+        header: <th className="sort" data-sort="stock_quantity">Stock Quantity</th>,
+        accessorKey: "stock_quantity",
         enableColumnFilter: false,
         cell: (cell) => {
-          return <Type {...cell} />;
+          return <StockQuantity {...cell} />;
         },
       },
       {
-        header: "Status",
-        accessorKey: "status",
+        header: <th className="sort" data-sort="kdv_vat_rate">VAT Rate</th>,
+        accessorKey: "kdv_vat_rate",
         enableColumnFilter: false,
         cell: (cell) => {
-          return <Status {...cell} />;
+          return <KdvVatRate {...cell} />;
+        },
+      },
+      {
+        header: <th className="sort" data-sort="currency">Currency</th>,
+        accessorKey: "currency",
+        enableColumnFilter: false,
+        cell: (cell) => {
+          return <Currency {...cell} />;
+        },
+      },
+      {
+        header: <th className="sort" data-sort="sales_price_incl_vat">Sales Price (Incl. VAT)</th>,
+        accessorKey: "sales_price_incl_vat",
+        enableColumnFilter: false,
+        cell: (cell) => {
+          return <Price {...cell} />;
         },
       },
       {
@@ -169,39 +155,34 @@ const Application = () => {
           return (
             <div className="d-flex gap-3">
               <Link
-                to="/apps-job-details"
+                to="#"
                 className="text-primary d-inline-block"
+                onClick={() => {
+                  const productData = cell.row.original;
+                  handleViewProductClick(productData);
+                }}
               >
                 <i className="ri-eye-fill fs-16"></i>
               </Link>
-              <UncontrolledTooltip placement="top" target="edittooltip">
-                View
-              </UncontrolledTooltip>
               <Link
                 to="#"
-                onClick={() => {
-                  const data = cell.row.original;
-                  handleUpdateApplicationClick(data);
-                }}
                 className="text-success"
+                onClick={() => {
+                  const productData = cell.row.original;
+                  handleUpdateProductClick(productData);
+                }}
               >
                 <i className="mdi mdi-pencil font-size-18" id="edittooltip" />
-                <UncontrolledTooltip placement="top" target="edittooltip">
-                  Edit
-                </UncontrolledTooltip>
               </Link>
               <Link
                 to="#"
                 className="text-danger"
                 onClick={() => {
-                  const orderData = cell.row.original;
-                  onClickDelete(orderData);
+                  const productData = cell.row.original;
+                  onClickDelete(productData);
                 }}
               >
                 <i className="mdi mdi-delete font-size-18" id="deletetooltip" />
-                <UncontrolledTooltip placement="top" target="deletetooltip">
-                  Delete
-                </UncontrolledTooltip>
               </Link>
             </div>
           );
@@ -210,6 +191,25 @@ const Application = () => {
     ],
     []
   );
+
+  if (suppliersLoading) return <div>Loading...</div>;
+  if (suppliersError) return <div>Error loading suppliers: {suppliersError.message}</div>;
+
+  const supplierOptions = [
+    { label: "All Suppliers", value: "all" },
+    ...suppliers.map(supplier => ({
+      label: supplier.supplier_name,
+      value: supplier.id
+    }))
+  ];
+
+  const stockStatusOptions = [
+    { label: "All Stock Status", value: "all" },
+    { label: "In Stock", value: "inStock" },
+    { label: "Low Stock", value: "lowStock" },
+    { label: "Out of Stock", value: "outOfStock" },
+  ];
+
   return (
     <React.Fragment>
       <div className="page-content">
@@ -225,14 +225,14 @@ const Application = () => {
           onCloseClick={() => setDeleteModalMulti(false)}
         />
         <Container fluid>
-          <BreadCrumb title="Application" pageTitle="Jobs" />
+          <BreadCrumb title="Products" pageTitle="Inventory" />
           <Row>
             <Col>
               <Card>
                 <CardHeader className="border-0">
                   <div className="d-md-flex align-items-center">
                     <h5 className="card-title mb-3 mb-md-0 flex-grow-1">
-                      Product & Services
+                      Products
                     </h5>
                     <div className="flex-shrink-0">
                       <div className="d-flex gap-1 flex-wrap">
@@ -245,7 +245,7 @@ const Application = () => {
                           data-bs-target="#showModal"
                         >
                           <i className="ri-add-line align-bottom me-1"></i>{" "}
-                          Create Product & Services
+                          Create Product
                         </Button>
                         <Button color="info" type="button">
                           <i className="ri-file-download-line align-bottom me-1"></i>{" "}
@@ -258,355 +258,87 @@ const Application = () => {
                 <CardBody className="border border-dashed border-end-0 border-start-0">
                   <Form>
                     <Row className="g-3">
-                      <Col xxl={5} sm={6}>
+                      <Col xxl={12} sm={12}>
                         <div className="search-box">
                           <Input
                             type="text"
                             className="form-control search"
-                            placeholder="Search for application ID, company, designation status or something..."
+                            placeholder="Search for product name, code, stock status, supplier or any other product detail..."
+                            onChange={(e) => handleSearch(e.target.value)}
                           />
                           <i className="ri-search-line search-icon"></i>
                         </div>
                       </Col>
-                      <Col xxl={2} sm={6}>
+                      <Col xxl={3} sm={4}>
                         <div>
-                          <Flatpickr
-                            className="form-control"
-                            id="datepicker-publish-input"
-                            placeholder="Select date"
-                            options={{
-                              altInput: true,
-                              altFormat: "F j, Y",
-                              mode: "multiple",
-                              dateFormat: "d.m.y",
-                            }}
+                          <Select
+                            value={filters.stockStatus}
+                            onChange={(selected) => handleFilterChange('stockStatus', selected)}
+                            options={stockStatusOptions}
+                            name="stock-status"
+                            placeholder="Stock Status"
                           />
                         </div>
                       </Col>
-                      <Col xxl={2} sm={4}>
+                      <Col xxl={3} sm={4}>
                         <div>
                           <Select
-                            options={option}
-                            name="choices-single-default"
-                            id="idStatus"
-                          ></Select>
+                            value={filters.supplier}
+                            onChange={(selected) => handleFilterChange('supplier', selected)}
+                            options={supplierOptions}
+                            name="supplier"
+                            placeholder="Supplier"
+                          />
                         </div>
                       </Col>
-                      <Col xxl={2} sm={4}>
-                        <div>
-                          <Select
-                            options={option1}
-                            name="choices-single-default"
-                            id="idType"
-                          ></Select>
-                        </div>
-                      </Col>
-                      <Col xxl={1} sm={4}>
+                      <Col xxl={3} sm={4}>
                         <div>
                           <Button
                             type="button"
                             color="primary"
                             className="btn w-100"
-                          // onclick=""
+                            onClick={() => applyFilter(filters)}
                           >
-                            {" "}
                             <i className="ri-equalizer-fill me-1 align-bottom"></i>
-                            Filters
+                            Apply Filters
                           </Button>
                         </div>
                       </Col>
                     </Row>
+                    <br></br>
+                    <ul className="nav nav-tabs nav-tabs-custom nav-success mb-3" role="tablist">
+                      <li className="nav-item" role="presentation">
+                        <a className="nav-link All py-3 active" data-bs-toggle="tab" id="All" href="#" role="tab" aria-selected="true">
+                          All Products
+                        </a>
+                      </li>
+                      <li className="nav-item" role="presentation">
+                        <a className="nav-link py-3 New" data-bs-toggle="tab" id="New" href="#" role="tab" aria-selected="false" tabIndex="-1">
+                          New
+                        </a>
+                      </li>
+                    </ul>
                   </Form>
                 </CardBody>
                 <CardBody className="pt-0">
                   <div>
-                    <Nav
-                      className="nav nav-tabs nav-tabs-custom nav-success mb-3"
-                      role="tablist"
-                    >
-                      <NavItem>
-                        <NavLink
-                          className="active All py-3"
-                          data-bs-toggle="tab"
-                          id="All"
-                          to="#"
-                          role="tab"
-                          aria-selected="true"
-                        >
-                          All Application
-                        </NavLink>
-                      </NavItem>
-                      <NavItem>
-                        <NavLink
-                          className="py-3 New"
-                          data-bs-toggle="tab"
-                          id="New"
-                          to="#"
-                          role="tab"
-                          aria-selected="false"
-                        >
-                          New
-                        </NavLink>
-                      </NavItem>
-                      <NavItem>
-                        <NavLink
-                          className="py-3 Pending"
-                          data-bs-toggle="tab"
-                          id="Pending"
-                          to="#"
-                          role="tab"
-                          aria-selected="false"
-                        >
-                          Pending{" "}
-                          <span className="badge bg-danger align-middle ms-1">
-                            2
-                          </span>
-                        </NavLink>
-                      </NavItem>
-                      <NavItem>
-                        <NavLink
-                          className="py-3 Approved"
-                          data-bs-toggle="tab"
-                          id="Approved"
-                          to="#"
-                          role="tab"
-                          aria-selected="false"
-                        >
-                          Approved
-                        </NavLink>
-                      </NavItem>
-                      <NavItem>
-                        <NavLink
-                          className="py-3 Rejected"
-                          data-bs-toggle="tab"
-                          id="Rejected"
-                          to="#"
-                          role="tab"
-                          aria-selected="false"
-                        >
-                          Rejected
-                        </NavLink>
-                      </NavItem>
-                    </Nav>
                     <TableContainer
                       columns={columns}
-                      data={appList || []}
-                      customPageSize={8}
+                      data={filteredProducts || []}
+                      customPageSize={10}
                       divClass="table-responsive table-card mb-1"
                       tableClass="align-middle table-nowrap"
                       theadClass="table-light text-muted"
                     />
                   </div>
-                  <div
-                    className="modal fade"
-                    id="showModal"
-                    tabIndex="-1"
-                    aria-labelledby="exampleModalLabel"
-                    aria-hidden="true"
+                  <Modal
+                    isOpen={show}
+                    toggle={handleClose}
+                    centered={true}
+                    className="modal-content"
                   >
-                    <div className="modal-dialog modal-dialog-centered">
-                      <Modal
-                        isOpen={show}
-                        toggle={handleClose}
-                        centered={true}
-                        className="modal-content"
-                      >
-                        <Form action="#" autoComplete="off" className="tablelist-form">
-                          <ModalBody className="modal-body">
-                            <Input type="hidden" id="id-field" />
-
-                            <div className="mb-3 d-none" id="modal-id">
-                              <Label
-                                htmlFor="applicationId"
-                                className="form-label"
-                              >
-                                ID
-                              </Label>
-                              <Input
-                                type="text"
-                                id="applicationId"
-                                className="form-control"
-                                placeholder="ID"
-                                readOnly
-                              />
-                            </div>
-
-                            <div className="text-center">
-                              <div className="position-relative d-inline-block">
-                                <div className="position-absolute  bottom-0 end-0">
-                                  <Label
-                                    htmlFor="companylogo-image-input"
-                                    className="mb-0"
-                                    data-bs-toggle="tooltip"
-                                    data-bs-placement="right"
-                                    title="Select Image"
-                                  >
-                                    <div className="avatar-xs cursor-pointer">
-                                      <div className="avatar-title bg-light border rounded-circle text-muted">
-                                        <i className="ri-image-fill"></i>
-                                      </div>
-                                    </div>
-                                  </Label>
-                                  <Input
-                                    className="form-control d-none"
-                                    id="companylogo-image-input"
-                                    type="file"
-                                    accept="image/png, image/gif, image/jpeg"
-                                  />
-                                </div>
-                                <div className="avatar-lg p-1">
-                                  <div className="avatar-title bg-light rounded-circle">
-                                    <img
-                                      src={MultiUser}
-                                      id="companylogo-img"
-                                      className="avatar-md h-auto rounded-circle object-fit-cover"
-                                      alt=""
-                                    />
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className="mb-3">
-                              <Label
-                                htmlFor="company-field"
-                                className="form-label"
-                              >
-                                Company
-                              </Label>
-                              <Input
-                                type="text"
-                                id="company-field"
-                                className="form-control"
-                                placeholder="Enter company name"
-                                required
-                              />
-                            </div>
-
-                            <div className="mb-3">
-                              <Label
-                                htmlFor="designation-field"
-                                className="form-label"
-                              >
-                                Designation
-                              </Label>
-                              <Input
-                                type="text"
-                                id="designation-field"
-                                className="form-control"
-                                placeholder="Enter designation"
-                                required
-                              />
-                            </div>
-
-                            <div className="mb-3">
-                              <Label
-                                htmlFor="date-field"
-                                className="form-label"
-                              >
-                                Apply Date
-                              </Label>
-                              <Input
-                                type="date"
-                                id="date-field"
-                                className="form-control"
-                                data-provider="flatpickr"
-                                data-date-format="d M, Y"
-                                required
-                                placeholder="Select date"
-                              />
-                            </div>
-
-                            <div className="mb-3">
-                              <Label
-                                htmlFor="contact-field"
-                                className="form-label"
-                              >
-                                Contacts
-                              </Label>
-                              <Input
-                                type="text"
-                                id="contact-field"
-                                className="form-control"
-                                placeholder="Enter contact"
-                                required
-                              />
-                            </div>
-
-                            <div className="gy-4 mb-3">
-                              <div className="col-md-6">
-                                <div>
-                                  <Label
-                                    htmlFor="status-input"
-                                    className="form-label"
-                                  >
-                                    Status
-                                  </Label>
-                                  <Select
-                                    className="form-control"
-                                    data-trigger
-                                    name="status-input"
-                                    id="status-input"
-                                  >
-                                    <option value="">Status</option>
-                                    <option value="Approved">Approved</option>
-                                    <option value="New">New</option>
-                                    <option value="Pending">Pending</option>
-                                    <option value="Rejected">Rejected</option>
-                                  </Select>
-                                </div>
-                              </div>
-                              <div className="col-md-6">
-                                <div>
-                                  <Label
-                                    htmlFor="type-input"
-                                    className="form-label"
-                                  >
-                                    Type
-                                  </Label>
-                                  <Select
-                                    className="form-control"
-                                    data-trigger
-                                    name="type-input"
-                                    id="type-input"
-                                  >
-                                    <option value="">Select Type</option>
-                                    <option value="Full Time">Full Time</option>
-                                    <option value="Part Time">Part Time</option>
-                                  </Select>
-                                </div>
-                              </div>
-                            </div>
-                          </ModalBody>
-                          <div className="modal-footer">
-                            <div className="hstack gap-2 justify-content-end">
-                              <Button
-                                type="button"
-                                className="btn btn-light"
-                                data-bs-dismiss="modal"
-                              >
-                                Close
-                              </Button>
-                              <Button
-                                color="success"
-                                type="submit"
-                                id="add-btn"
-                              >
-                                Add
-                              </Button>
-                              <Button
-                                color="success"
-                                type="button"
-                                id="edit-btn"
-                              >
-                                Update
-                              </Button>
-                            </div>
-                          </div>
-                        </Form>
-                      </Modal>
-                    </div>
-                  </div>
+                    {/* Modal content for adding/editing product */}
+                  </Modal>
                 </CardBody>
               </Card>
             </Col>

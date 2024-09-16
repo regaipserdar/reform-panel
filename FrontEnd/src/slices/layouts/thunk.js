@@ -175,6 +175,13 @@ export const changeLeftsidebarViewType = (leftsidebarViewtype) => async (dispatc
 export const changeSidebarVisibility = (sidebarVisibilitytype) => async (dispatch) => {
     try {
         changeHTMLAttribute("data-sidebar-visibility", sidebarVisibilitytype);
+        
+        // Durumu localStorage'a kaydediyoruz (Opsiyonel)
+        localStorage.setItem('sidebarVisibility', sidebarVisibilitytype);
+        
+        // Redux state'i güncelle
         dispatch(changeSidebarVisibilityAction(sidebarVisibilitytype));
-    } catch (error) { }
+    } catch (error) {
+        // Hata durumunu ele alabilirsiniz
+    }
 };

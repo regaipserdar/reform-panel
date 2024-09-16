@@ -7,8 +7,9 @@ export * from "./auth/register/thunk";
 export * from "./auth/forgetpwd/thunk";
 export * from "./auth/profile/thunk";
 
-//Calendar
+//REFORM Calendar
 export * from "./calendar/thunk";
+export * from "./reform-calendar/thunk";
 //Chat
 export * from "./chat/thunk";
 //Ecommerce

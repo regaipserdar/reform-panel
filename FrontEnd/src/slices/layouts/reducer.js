@@ -25,7 +25,7 @@ export const initialState = {
   leftSidebarViewType: leftSidebarViewTypes.DEFAULT,
   leftSidebarImageType: leftSidebarImageTypes.NONE,
   preloader: preloaderTypes.DISABLE,
-  sidebarVisibilitytype: sidebarVisibilitytypes.SHOW
+  sidebarVisibilitytype: sidebarVisibilitytypes.HIDDEN
 };
 
 const LayoutSlice = createSlice({

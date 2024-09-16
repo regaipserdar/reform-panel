@@ -3,7 +3,7 @@ import { getApplicationList } from './thunk';
 
 export const initialState = {
     appList: [],
-    error: {},
+    error: null,
 };
 
 const Jobslice = createSlice({
@@ -13,9 +13,11 @@ const Jobslice = createSlice({
     extraReducers: (builder) => {
         builder.addCase(getApplicationList.fulfilled, (state, action) => {
             state.appList = action.payload;
+            state.error = null; // Başarılı olduğunda error'u temizle
         });
         builder.addCase(getApplicationList.rejected, (state, action) => {
-            state.error = action.payload.error || null;
+            state.appList = []; // Hata durumunda appList'i boşalt
+            state.error = action.error.message || "An error occurred"; // action.payload yerine action.error kullan
         });
     }
 });

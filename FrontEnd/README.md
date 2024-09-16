@@ -68,3 +68,61 @@ This section has moved here: [https://facebook.github.io/create-react-app/docs/d
 ### `npm run build` fails to minify
 
 This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+
+
+
+
+Müşteriler (Customers) ile Hizmetler (Services) arasındaki ilişki, müşteri başına birden fazla hizmet olabileceği ve her hizmetin birden fazla müşteriye atanabileceği düşünülerek bir çoktan çoğa ilişki olmalıdır.
+
+Bu ilişkiyi PocketBase'de tanımlamak için, bir ara tablo (relation) kullanmak en mantıklı çözüm olacaktır. Bu ara tablo, CustomerServices adıyla tanımlanabilir ve hangi müşterinin hangi hizmeti aldığını belirten bir ilişkiyi tutar.
+
+1. CustomerServices (Ara Tablo)
+Bu tablo, müşteri ile hizmet arasındaki ilişkiyi temsil eden bir ara koleksiyon olacaktır:
+
+Field Name	Type	Required	Description
+id	UUID	Yes	İlişkinin benzersiz kimliği
+customer_id	Relation	Yes	İlişkili olduğu müşteri (Customers tablosuna)
+service_id	Relation	Yes	İlişkili olduğu hizmet (Services tablosuna)
+start_date	DateTime	No	Hizmetin müşteri için başladığı tarih
+end_date	DateTime	No	Hizmetin müşteri için sona erdiği tarih (opsiyonel)
+status	Enum	Yes	Hizmetin durumu ("Aktif", "Tamamlandı", vb.)
+Bu ara tablo, bir müşteri ile bir hizmet arasındaki ilişkiyi yönetecek ve belirli bir hizmetin hangi müşteriye ne zaman verildiğini takip edecektir. Böylece çoktan çoğa ilişkiyi yönetmiş olursunuz.
+
+2. Customer Koleksiyonu ile Services Koleksiyonu İlişkisi:
+Müşteri ile hizmet arasındaki ilişkiyi tanımlayan bu yapıyı şu şekilde kullanabilirsiniz:
+
+Customer (Müşteriler) Koleksiyonu:
+Müşterilere atanmış hizmetler, CustomerServices koleksiyonu üzerinden ilişkilendirilir.
+Field Name	Type	Required	Description
+id	UUID	Yes	Müşteri kimliği
+name	Text	Yes	Müşteri adı
+contact_info	JSON	Yes	Müşterinin iletişim bilgileri
+services	Relation	No	Müşterinin aldığı hizmetlerin listesi (CustomerServices üzerinden ilişkilendirilebilir)
+created_at	DateTime	Yes	Oluşturulma tarihi
+Services (Hizmetler) Koleksiyonu:
+Hizmetlerin hangi müşterilerle ilişkili olduğu yine CustomerServices tablosu üzerinden takip edilir.
+Field Name	Type	Required	Description
+id	UUID	Yes	Hizmet kimliği
+name	Text	Yes	Hizmet adı (örn. Bakım hizmeti)
+description	Text	No	Hizmet açıklaması
+customers	Relation	No	Bu hizmetin verildiği müşteriler (CustomerServices üzerinden ilişkilendirilebilir)
+created_at	DateTime	Yes	Oluşturulma tarihi
+3. Veri Yapısının Örneği:
+CustomerServices Koleksiyonu Örneği:
+json
+Copy code
+{
+  "id": "abc123",
+  "customer_id": "customer_001",  // Müşteri ile ilişki
+  "service_id": "service_001",    // Hizmet ile ilişki
+  "start_date": "2024-01-01T09:00:00Z",
+  "end_date": null,               // Sürekli hizmet için boş bırakılabilir
+  "status": "Aktif"
+}
+Bu yapı, müşteri-hizmet ilişkisinin birden fazla müşteri ve birden fazla hizmetle esnek bir şekilde yönetilmesini sağlar. Aynı zamanda PocketBase üzerindeki koleksiyonlar ve ilişki yapılarını optimize eder.
+
+
+
+
+
+

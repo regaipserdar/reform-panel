@@ -1,33 +1,40 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useContext } from 'react';
 import { Card, CardBody, Col, Container, Input, Label, Row, Button, Form, FormFeedback, Alert, Spinner } from 'reactstrap';
 import ParticlesAuth from "../AuthenticationInner/ParticlesAuth";
 import { Link, useNavigate } from "react-router-dom";
 import * as Yup from "yup";
 import { useFormik } from "formik";
+import { PocketBaseContext } from '../../PocketBaseContext';
 
 import logoLight from "../../assets/images/logo.png";
 
 // PocketBase kimlik doğrulama bileşeni
-const Login = ({ pb }) => {
-    if (!pb) {
-        console.error("PocketBase örneği sağlanmadı!");
-        return <div>Hata: PocketBase örneği eksik</div>;
-    }
+const Login = () => {
+    document.title = "Login | Reform Panel";
+    const pb = useContext(PocketBaseContext);
+    const navigate = useNavigate();
+    const [userLogin, setUserLogin] = useState({ email: '', password: '' });
+    const [passwordShow, setPasswordShow] = useState(false);
+    const [loading, setLoading] = useState(false);
+    const [errorMsg, setErrorMsg] = useState("");
 
-    const navigate = useNavigate(); // Yönlendirme işlemleri için useNavigate hook'unu kullan
-    const [userLogin, setUserLogin] = useState([]); // Kullanıcı giriş bilgilerini saklamak için state
-    const [passwordShow, setPasswordShow] = useState(false); // Şifre gösterme durumu
-    const [loading, setLoading] = useState(false); // Yükleme durumu
-    const [errorMsg, setErrorMsg] = useState(""); // Hata mesajları için state
+    useEffect(() => {
+        if (errorMsg) {
+            const timer = setTimeout(() => {
+                setErrorMsg("");
+            }, 3000);
+            return () => clearTimeout(timer);
+        }
+    }, [errorMsg]);
 
     const validation = useFormik({
         enableReinitialize: true,
         initialValues: {
-            email: userLogin.email || "email@local.com" || '',
-            password: userLogin.password || "test.test" || '',
+            email: userLogin.email || "email@local.com",
+            password: userLogin.password || "test.test",
         },
         validationSchema: Yup.object({
-            email: Yup.string().required("Lütfen E-posta Adresinizi Girin"),
+            email: Yup.string().required("Lütfen E-posta Adresinizi Girin").email("Geçerli bir e-posta adresi girin"),
             password: Yup.string().required("Lütfen Şifrenizi Girin"),
         }),
         onSubmit: async (values) => {
@@ -40,35 +47,14 @@ const Login = ({ pb }) => {
                 navigate('/dashboard');
             } catch (error) {
                 setLoading(false);
-                // Hata mesajını yönet
-                if (error.response) {
-                    // Sunucudan dönen yanıt var mı kontrol et
-                    if (error.response.status === 400) {
-                        // Eğer sunucu 400 (Bad Request) dönerse
-                        setErrorMsg("Kimlik doğrulama başarısız oldu. E-posta adresinizi veya şifrenizi kontrol edin.");
-                    } else if (error.response.data && error.response.data.message) {
-                        // Eğer özel bir mesaj varsa bunu göster
-                        setErrorMsg(error.response.data.message);
-                    } else {
-                        // Diğer hata durumlarında genel bir mesaj göster
-                        setErrorMsg("Giriş başarısız. Lütfen tekrar deneyin.");
-                    }
+                if (error.data?.message) {
+                    setErrorMsg(error.data.message);
                 } else {
-                    // Sunucu yanıtı yoksa genel bir hata mesajı göster
                     setErrorMsg("Giriş başarısız. Lütfen tekrar deneyin.");
                 }
-
             }
         }
     });
-
-    useEffect(() => {
-        if (errorMsg) {
-            setTimeout(() => {
-                setErrorMsg("");
-            }, 3000);
-        }
-    }, [errorMsg]);
 
     return (
         <React.Fragment>
@@ -98,13 +84,7 @@ const Login = ({ pb }) => {
                                         </div>
                                         {errorMsg && (<Alert color="danger">{errorMsg}</Alert>)}
                                         <div className="p-2 mt-4">
-                                            <Form
-                                                onSubmit={(e) => {
-                                                    e.preventDefault();
-                                                    validation.handleSubmit();
-                                                    return false;
-                                                }}
-                                                action="#">
+                                            <Form onSubmit={validation.handleSubmit} action="#">
                                                 <div className="mb-3">
                                                     <Label htmlFor="email" className="form-label">E-posta</Label>
                                                     <Input
@@ -115,9 +95,7 @@ const Login = ({ pb }) => {
                                                         onChange={validation.handleChange}
                                                         onBlur={validation.handleBlur}
                                                         value={validation.values.email || ""}
-                                                        invalid={
-                                                            validation.touched.email && validation.errors.email ? true : false
-                                                        }
+                                                        invalid={validation.touched.email && validation.errors.email}
                                                     />
                                                     {validation.touched.email && validation.errors.email ? (
                                                         <FormFeedback type="invalid">{validation.errors.email}</FormFeedback>
@@ -138,14 +116,19 @@ const Login = ({ pb }) => {
                                                             placeholder="Şifre Girin"
                                                             onChange={validation.handleChange}
                                                             onBlur={validation.handleBlur}
-                                                            invalid={
-                                                                validation.touched.password && validation.errors.password ? true : false
-                                                            }
+                                                            invalid={validation.touched.password && validation.errors.password}
                                                         />
                                                         {validation.touched.password && validation.errors.password ? (
                                                             <FormFeedback type="invalid">{validation.errors.password}</FormFeedback>
                                                         ) : null}
-                                                        <button className="btn btn-link position-absolute end-0 top-0 text-decoration-none text-muted" type="button" id="password-addon" onClick={() => setPasswordShow(!passwordShow)}><i className="ri-eye-fill align-middle"></i></button>
+                                                        <button 
+                                                            className="btn btn-link position-absolute end-0 top-0 text-decoration-none text-muted" 
+                                                            type="button" 
+                                                            id="password-addon" 
+                                                            onClick={() => setPasswordShow(!passwordShow)}
+                                                        >
+                                                            <i className="ri-eye-fill align-middle"></i>
+                                                        </button>
                                                     </div>
                                                 </div>
 
@@ -168,7 +151,6 @@ const Login = ({ pb }) => {
                                 <div className="mt-4 text-center">
                                     <p className="mb-0">Hesabınız yok mu? <Link to="/register" className="fw-semibold text-primary text-decoration-underline"> Kaydol </Link> </p>
                                 </div>
-
                             </Col>
                         </Row>
                     </Container>

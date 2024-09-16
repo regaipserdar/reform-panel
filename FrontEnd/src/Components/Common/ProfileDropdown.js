@@ -1,58 +1,47 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Dropdown, DropdownItem, DropdownMenu, DropdownToggle } from 'reactstrap';
-import PropTypes from 'prop-types';
+import { usePocketBase } from '../../PocketBaseContext'; // PocketBaseContext'inizin yolunu doğru şekilde belirtin
 
 //import images
 import avatar1 from "../../assets/images/users/avatar-1.jpg";
 
-const ProfileDropdown = ({ pb }) => {
+// Custom hook to fetch user data
+const useUserData = () => {
+    const pb = usePocketBase();
     const [userData, setUserData] = useState(null);
-    const [isProfileDropdown, setIsProfileDropdown] = useState(false);
 
     useEffect(() => {
         const fetchUserData = async () => {
-            if (pb && pb.authStore.isValid) {
+            if (pb.authStore.isValid) {
                 try {
-                    // PocketBase nesnesinin ve doğrulama durumunun kontrolü
-                    console.log("PocketBase nesnesi mevcut:", pb);
-                    console.log("Kullanıcı doğrulaması geçerli:", pb.authStore.isValid);
-    
-                    // Kullanıcı ID'sini kontrol et
                     const userId = pb.authStore.model.id;
-                    console.log("Kullanıcı ID'si:", userId);
-    
-                    // API çağrısı öncesinde bilgi
-                    console.log("API çağrısı yapılıyor...");
-    
-                    // API'den kullanıcı verilerini al
-                    const record = await pb.collection('users').getOne(userId, {
-                        expand: 'role', // İlişkili alanları genişlet
-                    });
-    
-                    // API yanıtını logla
-                    console.log("API yanıtı başarılı:", record);
-    
-                    // Kullanıcı verilerini state'e kaydet
+                    const record = await pb.collection('users').getOne(userId);
                     setUserData(record);
-                    console.log("Kullanıcı verileri state'e kaydedildi:", record);
                 } catch (error) {
-                    // Hata durumunu logla
                     console.error("Kullanıcı bilgileri alınamadı:", error);
                 }
-            } else {
-                console.warn("PocketBase nesnesi veya geçerli bir kullanıcı doğrulaması bulunamadı.");
             }
         };
-    
+
         fetchUserData();
     }, [pb]);
-    
-    
+
+    return userData;
+};
+
+const ProfileDropdown = () => {
+    const pb = usePocketBase();
+    const userData = useUserData();
+    const [isProfileDropdown, setIsProfileDropdown] = useState(false);
 
     const toggleProfileDropdown = () => {
         setIsProfileDropdown(!isProfileDropdown);
     };
+
+    if (!userData) {
+        return null; // veya bir yükleme göstergesi
+    }
 
     return (
         <React.Fragment>
@@ -60,16 +49,16 @@ const ProfileDropdown = ({ pb }) => {
                 <DropdownToggle tag="button" type="button" className="btn">
                     <span className="d-flex align-items-center">
                         <img className="rounded-circle header-profile-user" 
-                             src={userData?.avatar ? `${pb.baseUrl}/api/files/${userData.collectionId}/${userData.id}/${userData.avatar}` : avatar1}
+                             src={userData.avatar ? `${pb.baseUrl}/api/files/${userData.collectionId}/${userData.id}/${userData.avatar}` : avatar1}
                              alt="Header Avatar" />
                         <span className="text-start ms-xl-2">
-                            <span className="d-none d-xl-inline-block ms-1 fw-medium user-name-text">{userData?.name}</span>
-                            <span className="d-none d-xl-block ms-1 fs-12 text-muted user-name-sub-text">{userData?.role || "Üye"}</span>
+                            <span className="d-none d-xl-inline-block ms-1 fw-medium user-name-text">{userData.name}</span>
+                            <span className="d-none d-xl-block ms-1 fs-12 text-muted user-name-sub-text">{userData.role || "Üye"}</span>
                         </span>
                     </span>
                 </DropdownToggle>
                 <DropdownMenu className="dropdown-menu-end">
-                    <h6 className="dropdown-header">Hoş geldiniz {userData?.name}!</h6>
+                    <h6 className="dropdown-header">Hoş geldiniz {userData.name}!</h6>
                     <DropdownItem className='p-0'>
                         <Link to="/profile" className="dropdown-item">
                             <i className="mdi mdi-account-circle text-muted fs-16 align-middle me-1"></i>
@@ -118,10 +107,6 @@ const ProfileDropdown = ({ pb }) => {
             </Dropdown>
         </React.Fragment>
     );
-};
-
-ProfileDropdown.propTypes = {
-    pb: PropTypes.object.isRequired,
 };
 
 export default ProfileDropdown;
