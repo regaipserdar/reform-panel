@@ -248,8 +248,9 @@ import UiLink from "../pages/BaseUi/UiLinks/UiLinks";
 
 // Yeni reform sayfaları
 // import ReformDashboard from "../pages/reform-Dashboard";
-// import ReformProductList from "../pages/reform-Products/ProductList";
-// import ReformProductDetail from "../pages/reform-Products/ProductDetail";
+import ReformProductList from "../pages/reform-Products/ProductList";
+import ReformProductAdd from "../pages/reform-Products/ProductAdd";
+import ReformProductDetail from "../pages/reform-Products/ProductDetail";
 // import ReformInvoiceList from "../pages/reform-Invoices/InvoiceList";
 // import ReformInvoiceDetail from "../pages/reform-Invoices/InvoiceDetail";
 // import ReformCreateInvoice from "../pages/reform-Invoices/CreateInvoice";
@@ -272,8 +273,9 @@ const authProtectedRoutes = [
   // { path: "/reform-dashboard", component: <DashboardProject /> },
 
   // // Reform Products
-  // { path: "/reform-products/list", component: <ReformProductList /> },
-  // { path: "/reform-products/detail", component: <ReformProductDetail /> },
+  { path: "/reform-products/list", component: <ReformProductList /> },
+  { path: "/reform-products/add", component: <ReformProductAdd /> },
+  { path: "/reform-products/detail/:id", component: <ReformProductDetail /> },
 
   // // Reform Invoices
   // { path: "/reform-invoices/list", component: <ReformInvoiceList /> },

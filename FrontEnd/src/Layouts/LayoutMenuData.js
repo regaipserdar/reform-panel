@@ -82,9 +82,9 @@ const Navdata = () => {
           parentId: "products",
         },
         {
-          id: "productDetail",
-          label: "Product Detail",
-          link: "/reform-products/detail",
+          id: "productAdd",
+          label: "Product Add",
+          link: "/reform-products/add",
           parentId: "products",
         },
       ],
