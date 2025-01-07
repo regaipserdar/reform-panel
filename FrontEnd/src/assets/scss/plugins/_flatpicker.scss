@@ -360,10 +360,11 @@
 }
 
 .flatpickr-current-month {
+
     font-size: 100%;
     line-height: inherit;
     font-weight: 300;
-    color: inherit;
+    color: white;
     position: absolute;
     width: 75%;
     left: 12.5%;
@@ -377,7 +378,7 @@
     span.cur-month {
         font-family: inherit;
         font-weight: 700;
-        color: inherit;
+        color: white;
         display: inline-block;
         margin-left: 0.5ch;
         padding: 0;
@@ -405,7 +406,7 @@
     input.cur-year {
         background: transparent;
         box-sizing: border-box;
-        color: inherit;
+        color: white;
         cursor: text;
         padding: 0 0 0 0.5ch;
         margin: 0;
@@ -439,7 +440,7 @@
         border: none;
         border-radius: 0;
         box-sizing: border-box;
-        color: inherit;
+        color: white;
         cursor: pointer;
         font-size: inherit;
         font-family: inherit;

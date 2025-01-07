@@ -60,32 +60,14 @@ const ProfileDropdown = () => {
                 <DropdownMenu className="dropdown-menu-end">
                     <h6 className="dropdown-header">Hoş geldiniz {userData.name}!</h6>
                     <DropdownItem className='p-0'>
-                        <Link to="/profile" className="dropdown-item">
-                            <i className="mdi mdi-account-circle text-muted fs-16 align-middle me-1"></i>
-                            <span className="align-middle">Profil</span>
-                        </Link>
-                    </DropdownItem>
-                    <DropdownItem className='p-0'>
-                        <Link to="/apps-chat" className="dropdown-item">
-                            <i className="mdi mdi-message-text-outline text-muted fs-16 align-middle me-1"></i>
-                            <span className="align-middle">Mesajlar</span>
-                        </Link>
-                    </DropdownItem>
-                    <DropdownItem className='p-0'>
-                        <Link to="#" className="dropdown-item">
+                        <Link to="/reform-calendar" className="dropdown-item">
                             <i className="mdi mdi-calendar-check-outline text-muted fs-16 align-middle me-1"></i>
                             <span className="align-middle">Görev Tahtası</span>
                         </Link>
                     </DropdownItem>
-                    <DropdownItem className='p-0'>
-                        <Link to="/pages-faqs" className="dropdown-item">
-                            <i className="mdi mdi-lifebuoy text-muted fs-16 align-middle me-1"></i>
-                            <span className="align-middle">Yardım</span>
-                        </Link>
-                    </DropdownItem>
                     <div className="dropdown-divider"></div>
                     <DropdownItem className='p-0'>
-                        <Link to="/pages-profile-settings" className="dropdown-item">
+                        <Link to="/reform-profile" className="dropdown-item">
                             <span className="badge bg-success-subtle text-success mt-1 float-end">Yeni</span>
                             <i className="mdi mdi-cog-outline text-muted fs-16 align-middle me-1"></i>
                             <span className="align-middle">Ayarlar</span>

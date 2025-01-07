@@ -18,7 +18,7 @@ const eventTypeOptions = [
   { value: 'Teknik Servis', label: 'Teknik Servis' },
 ];
 
-const CreateEventModal = ({ isOpen, toggle, onEventAdded, pb }) => {
+const CreateEventModal = ({ isOpen, toggle, selectedEvent, onEventAdded, pb })  => {
   const [relatedData, setRelatedData] = useState({
     customers: [],
     services: [],
@@ -53,7 +53,10 @@ const CreateEventModal = ({ isOpen, toggle, onEventAdded, pb }) => {
 
   useEffect(() => {
     fetchRelatedData();
-  }, [fetchRelatedData]);
+    if (selectedEvent) {
+      setDateRange([selectedEvent.start, selectedEvent.end]);
+    }
+  }, [selectedEvent, fetchRelatedData]);
 
   const validationSchema = Yup.object({
     title: Yup.string().required("Event name is required"),
@@ -77,8 +80,8 @@ const CreateEventModal = ({ isOpen, toggle, onEventAdded, pb }) => {
       try {
         const eventData = {
           ...values,
-          start_date: dateRange[0].toISOString(),
-          end_date: dateRange[1].toISOString(),
+          start_date: selectedEvent ? selectedEvent.start.toISOString() : dateRange[0].toISOString(),
+          end_date: selectedEvent ? selectedEvent.end.toISOString() : dateRange[1].toISOString(),
           event_type: values.event_type.map(type => type.value),
           customer_id: values.customer_id ? [values.customer_id.value] : [],
           service_id: values.service_id ? [values.service_id.value] : [],

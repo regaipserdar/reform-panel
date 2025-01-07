@@ -36,3 +36,50 @@
     transform: rotate(360deg);
   }
 }
+
+.navbar-brand-box {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  padding: 1rem;
+  position: relative;
+}
+
+[data-sidebar-size="lg"] .navbar-brand-box .logo img {
+  height: 100px;
+  width: auto;
+  transition: all 0.3s ease;
+}
+
+[data-sidebar-size="sm"] .navbar-brand-box,
+[data-sidebar-size="sm-hover"] .navbar-brand-box {
+  padding: 0.5rem;
+  justify-content: center;
+  width: 70px;
+}
+
+[data-sidebar-size="sm"] .navbar-brand-box .logo img,
+[data-sidebar-size="sm-hover"] .navbar-brand-box .logo img {
+  display: none; /* Logoyu tamamen gizle */
+}
+
+.logo-sm {
+  display: none;
+}
+
+[data-sidebar-size="sm"] .logo-sm,
+[data-sidebar-size="sm-hover"] .logo-sm {
+  display: none; /* Small durumda logo-sm de görünmez */
+}
+
+[data-sidebar-size="sm"] .logo-lg,
+[data-sidebar-size="sm-hover"] .logo-lg {
+  display: none;
+}
+
+.btn-vertical-sm-hover {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+}

@@ -1,161 +1,213 @@
-import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+
+import React, { useEffect, useState, useCallback } from 'react';
 import { Input } from 'reactstrap';
-
-//SimpleBar
-import SimpleBar from "simplebar-react";
-
-//import images
-import image2 from "../../assets/images/users/avatar-2.jpg";
-import image3 from "../../assets/images/users/avatar-3.jpg";
-import image5 from "../../assets/images/users/avatar-5.jpg";
+import SimpleBar from 'simplebar-react';
+import { Link } from 'react-router-dom';
+import { debounce } from 'lodash';
+import { usePocketBase } from '../../PocketBaseContext';
 
 const SearchOption = () => {
-    const [value, setValue] = useState("");
-    const onChangeData = (value) => {
-        setValue(value);
+    const pb = usePocketBase();
+    const [searchQuery, setSearchQuery] = useState('');
+    const [searchResults, setSearchResults] = useState({
+        products: [],
+        customers: [],
+        invoices: [],
+        services: []
+    });
+    const [showResults, setShowResults] = useState(false);
+    const [loading, setLoading] = useState(false);
+
+    const performSearch = async (query) => {
+        if (!query?.trim() || !pb) {
+            setSearchResults({
+                products: [],
+                customers: [],
+                invoices: [],
+                services: []
+            });
+            return;
+        }
+
+        setLoading(true);
+        try {
+            const [products, customers, invoices, services] = await Promise.all([
+                pb.collection('products').getList(1, 5, {
+                    filter: `product_name ~ "${query}" || product_code ~ "${query}"`,
+                }),
+                pb.collection('customers').getList(1, 5, {
+                    filter: `name ~ "${query}" || tax_number ~ "${query}"`,
+                }),
+                pb.collection('invoices').getList(1, 5, {
+                    filter: `title ~ "${query}" || invoice_number ~ "${query}"`,
+                }),
+                pb.collection('services').getList(1, 5, {
+                    filter: `name ~ "${query}"`,
+                })
+            ]);
+
+            setSearchResults({
+                products: products?.items || [],
+                customers: customers?.items || [],
+                invoices: invoices?.items || [],
+                services: services?.items || []
+            });
+        } catch (error) {
+            console.error('Search error:', error);
+            setSearchResults({
+                products: [],
+                customers: [],
+                invoices: [],
+                services: []
+            });
+        } finally {
+            setLoading(false);
+        }
     };
 
+    const debouncedSearch = useCallback(
+        debounce((query) => performSearch(query), 300),
+        [pb]  // pb'yi dependency array'e ekledik
+    );
+
     useEffect(() => {
-        var searchOptions = document.getElementById("search-close-options");
-        var dropdown = document.getElementById("search-dropdown");
-        var searchInput = document.getElementById("search-options");
+        if (searchQuery) {
+            debouncedSearch(searchQuery);
+            setShowResults(true);
+        } else {
+            setShowResults(false);
+        }
+    }, [searchQuery, debouncedSearch]);
 
-        searchInput.addEventListener("focus", function () {
-            var inputLength = searchInput.value.length;
-            if (inputLength > 0) {
-                dropdown.classList.add("show");
-                searchOptions.classList.remove("d-none");
-            } else {
-                dropdown.classList.remove("show");
-                searchOptions.classList.add("d-none");
+    useEffect(() => {
+        const handleClickOutside = (e) => {
+            if (!e.target.closest('.search-box')) {
+                setShowResults(false);
             }
-        });
+        };
 
-        searchInput.addEventListener("keyup", function () {
-            var inputLength = searchInput.value.length;
-            if (inputLength > 0) {
-                dropdown.classList.add("show");
-                searchOptions.classList.remove("d-none");
-            } else {
-                dropdown.classList.remove("show");
-                searchOptions.classList.add("d-none");
-            }
-        });
-
-        searchOptions.addEventListener("click", function () {
-            searchInput.value = "";
-            dropdown.classList.remove("show");
-            searchOptions.classList.add("d-none");
-        });
-
-        document.body.addEventListener("click", function (e) {
-            if (e.target.getAttribute('id') !== "search-options") {
-                dropdown.classList.remove("show");
-                searchOptions.classList.add("d-none");
-            }
-        });
+        document.addEventListener('click', handleClickOutside);
+        return () => document.removeEventListener('click', handleClickOutside);
     }, []);
 
     return (
-        <React.Fragment>
+        <div className="search-box dropdown">
             <form className="app-search d-none d-md-block">
                 <div className="position-relative">
-                    <Input type="text" className="form-control" placeholder="Search..."
-                        id="search-options"
-                        value={value}
-                        onChange={e => {
-                            onChangeData(e.target.value);
-                        }} />
+                    <Input
+                        type="text"
+                        className="form-control"
+                        placeholder="Ara... (müşteriler, ürünler, teklifler)"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        onClick={() => setShowResults(true)}
+                    />
                     <span className="mdi mdi-magnify search-widget-icon"></span>
-                    <span className="mdi mdi-close-circle search-widget-icon search-widget-icon-close d-none"
-                        id="search-close-options"></span>
-                </div>
-                <div className="dropdown-menu dropdown-menu-lg" id="search-dropdown">
-                    <SimpleBar style={{ height: "320px" }}>
+                    {searchQuery && (
+                        <span
+                            className="mdi mdi-close-circle search-widget-icon search-widget-icon-close"
+                            onClick={() => {
+                                setSearchQuery('');
+                                setShowResults(false);
+                            }}
+                        ></span>
+                    )}
 
-                        <div className="dropdown-header">
-                            <h6 className="text-overflow text-muted mb-0 text-uppercase">Recent Searches</h6>
-                        </div>
-
-                        <div className="dropdown-item bg-transparent text-wrap">
-                            <Link to="/" className="btn btn-soft-secondary btn-sm rounded-pill">how to setup <i
-                                className="mdi mdi-magnify ms-1"></i></Link>
-                            <Link to="/" className="btn btn-soft-secondary btn-sm rounded-pill">buttons <i
-                                className="mdi mdi-magnify ms-1"></i></Link>
-                        </div>
-
-                        <div className="dropdown-header mt-2">
-                            <h6 className="text-overflow text-muted mb-1 text-uppercase">Pages</h6>
-                        </div>
-
-
-                        <Link to="#" className="dropdown-item notify-item">
-                            <i className="ri-bubble-chart-line align-middle fs-18 text-muted me-2"></i>
-                            <span>Analytics Dashboard</span>
-                        </Link>
-
-
-                        <Link to="#" className="dropdown-item notify-item">
-                            <i className="ri-lifebuoy-line align-middle fs-18 text-muted me-2"></i>
-                            <span>Help Center</span>
-                        </Link>
-
-
-                        <Link to="#" className="dropdown-item notify-item">
-                            <i className="ri-user-settings-line align-middle fs-18 text-muted me-2"></i>
-                            <span>My account settings</span>
-                        </Link>
-
-
-                        <div className="dropdown-header mt-2">
-                            <h6 className="text-overflow text-muted mb-2 text-uppercase">Members</h6>
-                        </div>
-
-                        <div className="notification-list">
-
-                            <Link to="#" className="dropdown-item notify-item py-2">
-                                <div className="d-flex">
-                                    <img src={image2} className="me-3 rounded-circle avatar-xs"
-                                        alt="user-pic" />
-                                    <div className="flex-grow-1">
-                                        <h6 className="m-0">Angela Bernier</h6>
-                                        <span className="fs-11 mb-0 text-muted">Manager</span>
+                    {showResults && (
+                        <div className="dropdown-menu dropdown-menu-lg show">
+                            <SimpleBar style={{ height: "320px" }}>
+                                {loading ? (
+                                    <div className="p-3 text-center">
+                                        <div className="spinner-border text-primary" role="status">
+                                            <span className="visually-hidden">Aranıyor...</span>
+                                        </div>
                                     </div>
-                                </div>
-                            </Link>
+                                ) : (
+                                    <>
+                                        {searchResults.products.length > 0 && (
+                                            <div className="p-2">
+                                                <h6 className="text-uppercase fw-semibold text-muted">Ürünler</h6>
+                                                {searchResults.products.map(product => (
+                                                    <Link
+                                                        key={product.id}
+                                                        to={`/reform-products/detail/${product.id}`}
+                                                        className="dropdown-item"
+                                                        onClick={() => setShowResults(false)}
+                                                    >
+                                                        <i className="ri-store-2-line me-2"></i>
+                                                        {product.product_name}
+                                                        <small className="text-muted ms-2">{product.product_code}</small>
+                                                    </Link>
+                                                ))}
+                                            </div>
+                                        )}
 
-                            <Link to="#" className="dropdown-item notify-item py-2">
-                                <div className="d-flex">
-                                    <img src={image3} className="me-3 rounded-circle avatar-xs"
-                                        alt="user-pic" />
-                                    <div className="flex-grow-1">
-                                        <h6 className="m-0">David Grasso</h6>
-                                        <span className="fs-11 mb-0 text-muted">Web Designer</span>
-                                    </div>
-                                </div>
-                            </Link>
+                                        {searchResults.customers.length > 0 && (
+                                            <div className="p-2">
+                                                <h6 className="text-uppercase fw-semibold text-muted">Müşteriler</h6>
+                                                {searchResults.customers.map(customer => (
+                                                    <Link
+                                                        key={customer.id}
+                                                        to={`/reform-customers/detail/${customer.id}`}
+                                                        className="dropdown-item"
+                                                        onClick={() => setShowResults(false)}
+                                                    >
+                                                        <i className="ri-user-2-line me-2"></i>
+                                                        {customer.name}
+                                                        <small className="text-muted ms-2">{customer.tax_number}</small>
+                                                    </Link>
+                                                ))}
+                                            </div>
+                                        )}
 
-                            <Link to="#" className="dropdown-item notify-item py-2">
-                                <div className="d-flex">
-                                    <img src={image5} className="me-3 rounded-circle avatar-xs"
-                                        alt="user-pic" />
-                                    <div className="flex-grow-1">
-                                        <h6 className="m-0">Mike Bunch</h6>
-                                        <span className="fs-11 mb-0 text-muted">React Developer</span>
-                                    </div>
-                                </div>
-                            </Link>
+                                        {searchResults.invoices.length > 0 && (
+                                            <div className="p-2">
+                                                <h6 className="text-uppercase fw-semibold text-muted">Teklifler</h6>
+                                                {searchResults.invoices.map(invoice => (
+                                                    <Link
+                                                        key={invoice.id}
+                                                        to={`/reform-invoices/detail/${invoice.id}`}
+                                                        className="dropdown-item"
+                                                        onClick={() => setShowResults(false)}
+                                                    >
+                                                        <i className="ri-file-list-3-line me-2"></i>
+                                                        {invoice.title}
+                                                        <small className="text-muted ms-2">{invoice.invoice_number}</small>
+                                                    </Link>
+                                                ))}
+                                            </div>
+                                        )}
+
+                                        {searchResults.services.length > 0 && (
+                                            <div className="p-2">
+                                                <h6 className="text-uppercase fw-semibold text-muted">Hizmetler</h6>
+                                                {searchResults.services.map(service => (
+                                                    <Link
+                                                        key={service.id}
+                                                        to={`/reform-services/detail/${service.id}`}
+                                                        className="dropdown-item"
+                                                        onClick={() => setShowResults(false)}
+                                                    >
+                                                        <i className="ri-service-line me-2"></i>
+                                                        {service.name}
+                                                    </Link>
+                                                ))}
+                                            </div>
+                                        )}
+
+                                        {Object.values(searchResults).every(arr => arr.length === 0) && (
+                                            <div className="p-3 text-center">
+                                                <p className="mb-0 text-muted">Sonuç bulunamadı</p>
+                                            </div>
+                                        )}
+                                    </>
+                                )}
+                            </SimpleBar>
                         </div>
-                    </SimpleBar>
-
-                    <div className="text-center pt-3 pb-1">
-                        <Link to="/pages-search-results" className="btn btn-primary btn-sm">View All Results <i
-                            className="ri-arrow-right-line ms-1"></i></Link>
-                    </div>
+                    )}
                 </div>
             </form>
-        </React.Fragment>
+        </div>
     );
 };
 

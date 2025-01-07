@@ -33,12 +33,14 @@
     .flatpickr-calendar{
         box-shadow: none !important;
         .flatpickr-current-month {
+            background-color: white;
             font-size: 13px;
             width: 100%;
             left: 0;
         }
         .flatpickr-monthDropdown-months {
             border: 1px solid var(--#{$prefix}border-color);
+            background-color: white;
             border-radius: 4px;
             height: 26px;
         }

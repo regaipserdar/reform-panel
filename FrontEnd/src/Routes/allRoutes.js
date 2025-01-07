@@ -247,45 +247,52 @@ import UiLink from "../pages/BaseUi/UiLinks/UiLinks";
 
 
 // Yeni reform sayfaları
-// import ReformDashboard from "../pages/reform-Dashboard";
+import ReformDashboard from "../pages/reform-Dashboard";
 import ReformProductList from "../pages/reform-Products/ProductList";
 import ReformProductAdd from "../pages/reform-Products/ProductAdd";
 import ReformProductDetail from "../pages/reform-Products/ProductDetail";
-// import ReformInvoiceList from "../pages/reform-Invoices/InvoiceList";
-// import ReformInvoiceDetail from "../pages/reform-Invoices/InvoiceDetail";
-// import ReformCreateInvoice from "../pages/reform-Invoices/CreateInvoice";
-
+import ReformInvoiceList from "../pages/reform-Invoices/InvoiceList";
+import ReformInvoiceDetail from "../pages/reform-Invoices/InvoiceDetail";
+import ReformInvoiceView from "../pages/reform-Invoices/InvoiceView";
+import ReformCreateInvoice from "../pages/reform-Invoices/CreateInvoice";
+import CustomerList from "../pages/reform-Customers/CustomerList"
 import ReformCalendarPage from "../pages/reform-Calendar";
-
+import CategoryManagement from "../pages/reform-Category";
+import PersonelyManagement from "../pages/reform-Personel";
 // import ReformCustomerList from "../pages/reform-Customers/CustomerList";
-// import ReformCustomerDetail from "../pages/reform-Customers/CustomerDetail";
+import ReformCustomerDetail from "../pages/reform-Customers/CustomerDetail";
 // import ReformSupplierList from "../pages/reform-Suppliers/SupplierList";
 // import ReformSupplierDetail from "../pages/reform-Suppliers/SupplierDetail";
+import ProfilePAge from "../pages/reform-profile"
 
 
 
 const authProtectedRoutes = [
 
    // Reform Calendar route'unu güncelleyelim
-   { path: "/reform-calendar", component: <ReformCalendarPage /> },
-
+  { path: "/reform-calendar", component: <ReformCalendarPage /> },
+// Profile 
+{ path: "/reform-profile", component: <ProfilePAge /> },
   // Reform Dashboard (Project Dashboard'u kullanıyoruz)
-  // { path: "/reform-dashboard", component: <DashboardProject /> },
-
+  { path: "/reform-dashboard", component: <ReformDashboard /> },
+  { path: "/reform-customers/list", component: <CustomerList /> },
   // // Reform Products
   { path: "/reform-products/list", component: <ReformProductList /> },
   { path: "/reform-products/add", component: <ReformProductAdd /> },
   { path: "/reform-products/detail/:id", component: <ReformProductDetail /> },
-
+  { path: "/reform-categories", component: <CategoryManagement /> },
+  { path: "/reform-personel", component: <PersonelyManagement /> },
   // // Reform Invoices
-  // { path: "/reform-invoices/list", component: <ReformInvoiceList /> },
-  // { path: "/reform-invoices/detail", component: <ReformInvoiceDetail /> },
-  // { path: "/reform-invoices/create", component: <ReformCreateInvoice /> },
+  { path: "/reform-invoices/list", component: <ReformInvoiceList /> }, 
+  { path: "/reform-invoices/create", component: <ReformCreateInvoice /> },
+  { path: "/reform-invoices/detail", component: <ReformInvoiceDetail /> },
+  { path: "/reform-invoices/view/:id", component: <ReformInvoiceView /> },
+ 
 
 
   // // Reform Customers
   // { path: "/reform-customers/list", component: <ReformCustomerList /> },
-  // { path: "/reform-customers/detail", component: <ReformCustomerDetail /> },
+  { path: "/reform-customers/detail/:id", component: <ReformCustomerDetail /> },
 
   // // Reform Suppliers
   // { path: "/reform-suppliers/list", component: <ReformSupplierList /> },
@@ -499,12 +506,8 @@ const authProtectedRoutes = [
 
   // this route should be at the end of all other routes
   // eslint-disable-next-line react/display-name
-  {
-    path: "/",
-    exact: true,
-    component: <Navigate to="/dashboard" />,
-  },
-  { path: "*", component: <Navigate to="/dashboard" /> },
+  { path: "/", exact: true, component: <Navigate to="/reform-dashboard" /> },
+  { path: "*", component: <Navigate to="/reform-dashboard" /> },
 ];
 
 const publicRoutes = [

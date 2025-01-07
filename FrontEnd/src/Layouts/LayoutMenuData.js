@@ -8,6 +8,7 @@ const Navdata = () => {
   const [isInvoices, setIsInvoices] = useState(false);
   const [isCustomers, setIsCustomers] = useState(false);
   const [isSuppliers, setIsSuppliers] = useState(false);
+  const [isCategories, setIsCategories] = useState(false);
 
   const [iscurrentState, setIscurrentState] = useState("Dashboard");
 
@@ -41,6 +42,9 @@ const Navdata = () => {
     }
     if (iscurrentState !== "Suppliers") {
       setIsSuppliers(false);
+    }
+    if (iscurrentState !== "Categories") {  // Eklenen kontrol
+      setIsCategories(false);
     }
   }, [history, iscurrentState]);
 
@@ -103,21 +107,21 @@ const Navdata = () => {
       stateVariables: isInvoices,
       subItems: [
         {
-          id: "invoiceList",
-          label: "Invoice List",
-          link: "/apps-invoices-list",
+          id: "reforminvoiceList",
+          label: "reform List Invoice",
+          link: "/reform-invoices/list",
           parentId: "invoices",
         },
         {
-          id: "invoiceDetail",
-          label: "Invoice Detail",
-          link: "/apps-invoices-details",
+          id: "reforminvoiceDetail",
+          label: "reformInvoice Detail",
+          link: "/reform-invoices/detail",
           parentId: "invoices",
         },
         {
-          id: "invoiceCreate",
-          label: "Create Invoice",
-          link: "/apps-invoices-create",
+          id: "reforminvoiceCreate",
+          label: "reform Create Invoice",
+          link: "/reform-invoices/create",
           parentId: "invoices",
         },
       ],
@@ -132,28 +136,32 @@ const Navdata = () => {
       id: "customers",
       label: "Customers",
       icon: "ri-user-2-line",
-      link: "/#",
+      link: "/reform-customers/list",
       click: function (e) {
         e.preventDefault();
-        setIsCustomers(!isCustomers);
         setIscurrentState("Customers");
         updateIconSidebar(e);
       },
       stateVariables: isCustomers,
-      subItems: [
-        {
-          id: "customerList",
-          label: "Customer List",
-          link: "/reform-customers/list",
-          parentId: "customers",
-        },
-        {
-          id: "customerDetail",
-          label: "Customer Detail",
-          link: "/reform-customers/detail",
-          parentId: "customers",
-        },
-      ],
+    },
+    {
+      id: "categories",
+      label: "Categories",
+      icon: "ri-list-check",
+      link: "/reform-categories",
+      click: function (e) {
+        e.preventDefault();
+        setIsCategories(!isCategories);
+        setIscurrentState("Categories");
+        updateIconSidebar(e);
+      },
+      stateVariables: isCategories,
+    },
+    {
+      id: "personel",
+      label: "Personel",
+      icon: "ri-map-pin-user-fill",
+      link: "/reform-personel",
     },
     {
       id: "suppliers",

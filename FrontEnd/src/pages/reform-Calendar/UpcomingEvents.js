@@ -1,10 +1,9 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { Card, CardBody } from "reactstrap";
 import PropTypes from "prop-types";
 import SimpleBar from "simplebar-react";
 
-// ReformUpcomingEvents component
-function ReformUpcomingEvents({ event }) {
+const ReformUpcomingEvents = ({ event }) => {
   const formatDate = (date) => {
     return new Date(date).toLocaleDateString("en-GB", {
       day: "numeric",
@@ -50,44 +49,51 @@ function ReformUpcomingEvents({ event }) {
       </CardBody>
     </Card>
   );
-}
+};
+
+const UpcomingEvents = ({ events }) => {
+  const upcomingEvents = useMemo(() => {
+    const now = new Date();
+    return events
+      .filter(event => new Date(event.start) >= now)
+      .sort((a, b) => new Date(a.start) - new Date(b.start))
+      .slice(0, 10); // Show only next 10 upcoming events
+  }, [events]);
+
+  return (
+    <SimpleBar className="pe-2 me-n1 mb-3" style={{ maxHeight: "400px" }}>
+      <div id="upcoming-event-list">
+        {upcomingEvents.length > 0 ? (
+          upcomingEvents.map((event, index) => (
+            <ReformUpcomingEvents key={index} event={event} />
+          ))
+        ) : (
+          <Card className="mb-3">
+            <CardBody>
+              <p className="text-muted mb-0">No upcoming events</p>
+            </CardBody>
+          </Card>
+        )}
+      </div>
+    </SimpleBar>
+  );
+};
 
 ReformUpcomingEvents.propTypes = {
   event: PropTypes.shape({
-    start: PropTypes.string.isRequired,
-    end: PropTypes.string,
+    start: PropTypes.oneOfType([PropTypes.string, PropTypes.instanceOf(Date)]).isRequired,
+    end: PropTypes.oneOfType([PropTypes.string, PropTypes.instanceOf(Date)]),
     title: PropTypes.string.isRequired,
     description: PropTypes.string,
     className: PropTypes.string.isRequired,
   }).isRequired,
 };
 
-// UpcomingEvents component
-const UpcomingEvents = ({ events }) => {
-  return (
-    <Card>
-      <CardBody>
-        <h5 className="mb-1">Upcoming Events</h5>
-        <p className="text-muted">Don't miss scheduled events</p>
-        <SimpleBar style={{ maxHeight: "400px" }}>
-          {events && events.length > 0 ? (
-            events.map((event, index) => (
-              <ReformUpcomingEvents key={index} event={event} />
-            ))
-          ) : (
-            <p>No upcoming events</p>
-          )}
-        </SimpleBar>
-      </CardBody>
-    </Card>
-  );
-};
-
 UpcomingEvents.propTypes = {
   events: PropTypes.arrayOf(
     PropTypes.shape({
-      start: PropTypes.string.isRequired,
-      end: PropTypes.string,
+      start: PropTypes.oneOfType([PropTypes.string, PropTypes.instanceOf(Date)]).isRequired,
+      end: PropTypes.oneOfType([PropTypes.string, PropTypes.instanceOf(Date)]),
       title: PropTypes.string.isRequired,
       description: PropTypes.string,
       className: PropTypes.string.isRequired,

@@ -3,6 +3,7 @@ package main
 import (
 	"log"
 	"os"
+	"reform-panel/hooks"
 
 	"github.com/pocketbase/pocketbase"
 	"github.com/pocketbase/pocketbase/apis"
@@ -11,11 +12,14 @@ import (
 
 func main() {
 	app := pocketbase.New()
+	// TCMB hooks'unu register et
+	hooks.RegisterTcmbHooks(app)
 
-	// serves static files from the provided public dir (if exists)
-	app.OnBeforeServe().Add(func(e *core.ServeEvent) error {
-		e.Router.GET("/*", apis.StaticDirectoryHandler(os.DirFS("./pb_public"), false))
-		return nil
+	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
+		// serves static files from the provided public dir (if exists)
+		se.Router.GET("/{path...}", apis.Static(os.DirFS("./pb_public"), false))
+
+		return se.Next()
 	})
 
 	if err := app.Start(); err != nil {
