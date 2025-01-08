@@ -17,3 +17,13 @@ logs/
 
 # macOS
 .DS_Store
+
+
+# Ignore databases
+BackEnd/pb_data/*.db
+
+# Ignore storage files
+BackEnd/pb_data/storage/*
+
+# Ignore logs
+BackEnd/pb_data/logs.db
