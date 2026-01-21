@@ -163,10 +163,10 @@ const ReformInvoiceView = () => {
 
     const handlePDFDownload = async () => {
         let clonedButtonCardBody = null;
-    
+
         try {
             console.log('PDF Download started');
-    
+
             // Validate required data
             if (!invoiceNumber) {
                 setRateUpdateStatus({
@@ -175,19 +175,19 @@ const ReformInvoiceView = () => {
                 });
                 return;
             }
-    
+
             // Create a clone of the entire CardBody containing buttons
             const originalButtonCardBody = document.querySelector('.p-4.pdf-hide');
             if (!originalButtonCardBody) {
                 throw new Error('Buttons container not found');
             }
-    
+
             // Create a temporary clone to preserve original state
             clonedButtonCardBody = originalButtonCardBody.cloneNode(true);
-            
+
             // Remove original buttons container from DOM
             originalButtonCardBody.remove();
-    
+
             const currentData = {
                 title,
                 invoiceNo: invoiceNumber,
@@ -199,29 +199,29 @@ const ReformInvoiceView = () => {
                 exchangeRates,
                 totals
             };
-    
+
             console.log('Current PDF data:', currentData);
-    
+
             // Ensure the invoice form exists
             const invoiceForm = document.getElementById('invoice_form');
             if (!invoiceForm) {
                 throw new Error('Invoice form not found');
             }
-    
+
             // Add a short delay to ensure UI update
             await new Promise(resolve => setTimeout(resolve, 300));
-    
+
             // Export PDF
             await exportToPDF(currentData);
-    
+
             console.log('PDF Export successful');
-            
+
             // Optional: Show success message
             setRateUpdateStatus({
                 type: 'success',
                 message: 'PDF başarıyla oluşturuldu.'
             });
-    
+
         } catch (error) {
             console.error('PDF indirme sırasında hata:', error);
             setRateUpdateStatus({
@@ -377,6 +377,10 @@ const ReformInvoiceView = () => {
 
                                 <CardBody className="p-4 pdf-hide">
                                     <div className="hstack gap-2 justify-content-end">
+                                        <Button color="primary" onClick={() => navigate(`/reform-invoices/detail/${id}`)}>
+                                            <i className="ri-pencil-fill align-bottom me-1"></i>
+                                            Düzenle
+                                        </Button>
                                         <Button color="info" onClick={handlePDFDownload}>
                                             <i className="ri-download-2-line align-bottom me-1"></i>
                                             PDF İndir

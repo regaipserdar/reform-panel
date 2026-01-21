@@ -1,11 +1,10 @@
-import React, { useEffect, useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Navigate } from "react-router-dom";
-import { useDispatch } from "react-redux";
 import { usePocketBase } from "../PocketBaseContext";
-import { logoutUser } from "../slices/auth/login/thunk";
+// import { logoutUser } from "../slices/auth/login/thunk"; // Removed
 
 const AuthProtected = ({ children }) => {
-  const dispatch = useDispatch();
+  // const dispatch = useDispatch(); // Removed
   const pb = usePocketBase();
   const [loading, setLoading] = useState(true);
   const [userProfile, setUserProfile] = useState(null);
@@ -17,10 +16,11 @@ const AuthProtected = ({ children }) => {
     if (isAuthenticated && user) {
       setUserProfile(user);
     } else {
-      dispatch(logoutUser());
+      // Just let it navigate to login via state check below
+      // dispatch(logoutUser()); 
     }
     setLoading(false);
-  }, [dispatch, pb]);
+  }, [pb]);
 
   if (loading) {
     return <div>Loading...</div>;

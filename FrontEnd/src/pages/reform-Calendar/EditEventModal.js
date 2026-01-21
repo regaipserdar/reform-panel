@@ -41,9 +41,9 @@ const EditEventModal = ({ isOpen, toggle, selectedEvent, onEventUpdated, pb }) =
 
       setRelatedData({
         customers: customerRecords.map(customer => ({ value: customer.id, label: customer.name })),
-        services: serviceRecords.map(service => ({ value: service.id, label: service.name })),
+        services: serviceRecords.map(service => ({ value: service.id, label: service.name || service.title || "İsimsiz Hizmet" })),
         products: productRecords.map(product => ({ value: product.id, label: product.product_name })),
-        invoices: invoiceRecords.map(invoice => ({ value: invoice.id, label: invoice.name })),
+        invoices: invoiceRecords.map(invoice => ({ value: invoice.id, label: invoice.title || invoice.name || "İsimsiz Teklif" })),
       });
     } catch (error) {
       // Only log errors that are not related to request cancellation
@@ -61,8 +61,8 @@ const EditEventModal = ({ isOpen, toggle, selectedEvent, onEventUpdated, pb }) =
   }, [fetchRelatedData]);
 
   const validationSchema = Yup.object({
-    title: Yup.string().required("Event name is required"),
-    event_type: Yup.array().min(1, "At least one event type is required"),
+    title: Yup.string().required("Etkinlik adı zorunludur"),
+    event_type: Yup.array().min(1, "En az bir etkinlik tipi seçilmelidir"),
   });
 
   const formik = useFormik({
@@ -102,7 +102,7 @@ const EditEventModal = ({ isOpen, toggle, selectedEvent, onEventUpdated, pb }) =
 
   useEffect(() => {
     if (selectedEvent && !isLoading) {
-      const eventType = Array.isArray(selectedEvent.event_type) 
+      const eventType = Array.isArray(selectedEvent.event_type)
         ? selectedEvent.event_type.map(type => eventTypeOptions.find(et => et.value === type) || { value: type, label: type })
         : [];
 
@@ -140,14 +140,14 @@ const EditEventModal = ({ isOpen, toggle, selectedEvent, onEventUpdated, pb }) =
   return (
     <Modal isOpen={isOpen} toggle={toggle} centered size="lg">
       <ModalHeader toggle={toggle} tag="h5" className="p-3 bg-info-subtle modal-title">
-        Edit Event
+        Etkinliği Düzenle
       </ModalHeader>
       <ModalBody>
         <Form onSubmit={formik.handleSubmit}>
           <Row>
             <Col md={6}>
               <div className="mb-3">
-                <Label className="form-label">Event Name</Label>
+                <Label className="form-label">Etkinlik Adı</Label>
                 <Input
                   name="title"
                   type="text"
@@ -161,7 +161,7 @@ const EditEventModal = ({ isOpen, toggle, selectedEvent, onEventUpdated, pb }) =
             </Col>
             <Col md={6}>
               <div className="mb-3">
-                <Label className="form-label">Event Type</Label>
+                <Label className="form-label">Etkinlik Tipi</Label>
                 <Select
                   isMulti
                   name="event_type"
@@ -177,7 +177,7 @@ const EditEventModal = ({ isOpen, toggle, selectedEvent, onEventUpdated, pb }) =
           <Row>
             <Col md={12}>
               <div className="mb-3">
-                <Label>Event Date</Label>
+                <Label>Etkinlik Tarihi</Label>
                 <Flatpickr
                   className="form-control"
                   options={{
@@ -195,7 +195,7 @@ const EditEventModal = ({ isOpen, toggle, selectedEvent, onEventUpdated, pb }) =
           <Row>
             <Col md={6}>
               <div className="mb-3">
-                <Label className="form-label">Description</Label>
+                <Label className="form-label">Açıklama</Label>
                 <Input
                   type="textarea"
                   rows="3"
@@ -205,7 +205,7 @@ const EditEventModal = ({ isOpen, toggle, selectedEvent, onEventUpdated, pb }) =
             </Col>
             <Col md={6}>
               <div className="mb-3">
-                <Label className="form-label">Location</Label>
+                <Label className="form-label">Konum</Label>
                 <Input
                   name="location"
                   type="text"
@@ -217,7 +217,7 @@ const EditEventModal = ({ isOpen, toggle, selectedEvent, onEventUpdated, pb }) =
           <Row>
             <Col md={6}>
               <div className="mb-3">
-                <Label className="form-label">Status</Label>
+                <Label className="form-label">Durum</Label>
                 <Input
                   type="select"
                   name="status"
@@ -233,7 +233,7 @@ const EditEventModal = ({ isOpen, toggle, selectedEvent, onEventUpdated, pb }) =
           <Row>
             <Col md={6}>
               <div className="mb-3">
-                <Label className="form-label">Customers</Label>
+                <Label className="form-label">Müşteriler</Label>
                 <Select
                   isMulti
                   name="customer_id"
@@ -242,12 +242,13 @@ const EditEventModal = ({ isOpen, toggle, selectedEvent, onEventUpdated, pb }) =
                   classNamePrefix="select"
                   value={formik.values.customer_id}
                   onChange={(selected) => formik.setFieldValue('customer_id', selected)}
+                  placeholder="Seçiniz..."
                 />
               </div>
             </Col>
             <Col md={6}>
               <div className="mb-3">
-                <Label className="form-label">Services</Label>
+                <Label className="form-label">Hizmetler</Label>
                 <Select
                   isMulti
                   name="service_id"
@@ -256,6 +257,7 @@ const EditEventModal = ({ isOpen, toggle, selectedEvent, onEventUpdated, pb }) =
                   classNamePrefix="select"
                   value={formik.values.service_id}
                   onChange={(selected) => formik.setFieldValue('service_id', selected)}
+                  placeholder="Seçiniz..."
                 />
               </div>
             </Col>
@@ -263,7 +265,7 @@ const EditEventModal = ({ isOpen, toggle, selectedEvent, onEventUpdated, pb }) =
           <Row>
             <Col md={6}>
               <div className="mb-3">
-                <Label className="form-label">Products</Label>
+                <Label className="form-label">Ürünler</Label>
                 <Select
                   isMulti
                   name="product_id"
@@ -272,12 +274,13 @@ const EditEventModal = ({ isOpen, toggle, selectedEvent, onEventUpdated, pb }) =
                   classNamePrefix="select"
                   value={formik.values.product_id}
                   onChange={(selected) => formik.setFieldValue('product_id', selected)}
+                  placeholder="Seçiniz..."
                 />
               </div>
             </Col>
             <Col md={6}>
               <div className="mb-3">
-                <Label className="form-label">Invoices</Label>
+                <Label className="form-label">Teklifler</Label>
                 <Select
                   isMulti
                   name="invoice_id"
@@ -286,6 +289,7 @@ const EditEventModal = ({ isOpen, toggle, selectedEvent, onEventUpdated, pb }) =
                   classNamePrefix="select"
                   value={formik.values.invoice_id}
                   onChange={(selected) => formik.setFieldValue('invoice_id', selected)}
+                  placeholder="Seçiniz..."
                 />
               </div>
             </Col>
@@ -293,10 +297,10 @@ const EditEventModal = ({ isOpen, toggle, selectedEvent, onEventUpdated, pb }) =
           <Row>
             <Col className="text-end">
               <Button type="submit" color="primary" disabled={formik.isSubmitting}>
-                Save Changes
+                Değişiklikleri Kaydet
               </Button>
-              <Button type="button" color="danger" onClick={handleDeleteEvent} disabled={formik.isSubmitting}>
-                Delete
+              <Button type="button" className="ms-2" color="danger" onClick={handleDeleteEvent} disabled={formik.isSubmitting}>
+                Sil
               </Button>
             </Col>
           </Row>

@@ -2,8 +2,8 @@ import React, { useState, useContext } from 'react';
 import { Row, Col, Alert, Card, CardBody, Container, Input, Label, Form } from "reactstrap";
 import { Link } from "react-router-dom";
 import { PocketBaseContext } from '../../PocketBaseContext';
-import logoLight from "../../assets/images/logo-light.png";
-import ParticlesAuth from "../AuthenticationInner/ParticlesAuth";
+import logoLight from "../../assets/images/logo.png";
+// Removed ParticlesAuth import
 
 const ForgetPasswordPage = () => {
   const [email, setEmail] = useState('');
@@ -27,9 +27,8 @@ const ForgetPasswordPage = () => {
   document.title = "Reform Panel | Şifre Sıfırlama";
 
   return (
-    <ParticlesAuth>
-      <div className="auth-page-content mt-lg-5">
-        <Container>
+    <div className="auth-page-content mt-lg-5">
+      <Container>
           <Row>
             <Col lg={12}>
               <div className="text-center mt-sm-5 mb-4 text-white-50">
@@ -94,7 +93,6 @@ const ForgetPasswordPage = () => {
           </Row>
         </Container>
       </div>
-    </ParticlesAuth>
   );
 };
 

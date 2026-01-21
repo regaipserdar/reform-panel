@@ -5,13 +5,13 @@ import BreadCrumb from '../../Components/Common/BreadCrumb';
 import MonthGrid from './MonthGrid';
 
 const ReformCalendarPage = () => {
-  document.title="Takvim | Reform Panel";
-  
+  document.title = "Takvim | Reform Panel";
+
   return (
     <React.Fragment>
       <div className="page-content">
         <Container fluid>
-          <BreadCrumb title="Month Grid" pageTitle="Apps" />
+          <BreadCrumb title="Takvim" pageTitle="Reform Panel" />
           <MonthGrid />
         </Container>
       </div>

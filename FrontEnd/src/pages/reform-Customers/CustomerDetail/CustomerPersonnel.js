@@ -18,25 +18,38 @@ const CustomerPersonnel = ({ pb, customerId, isEditing }) => {
 
   useEffect(() => {
     const fetchData = async () => {
+      if (!customerId) {
+        console.log('No customer ID provided');
+        setLoading(false);
+        return;
+      }
+  
       try {
-        const [allPersonnel, customer] = await Promise.all([
-          pb.collection('personel').getFullList({
-            sort: 'name'
-          }),
-          pb.collection('customers').getOne(customerId)
-        ]);
+        setLoading(true);
+        
+        // Fetch personnel list
+        const allPersonnel = await pb.collection('personel').getFullList({
+          sort: 'name'
+        });
+  
+        // Fetch customer data
+        const customer = await pb.collection('customers').getOne(customerId);
         
         setPersonnel(allPersonnel);
         setSelectedIds(customer.customer_contact || []);
-        setLoading(false);
       } catch (error) {
-        console.error('Error:', error);
+        console.error('Error fetching data:', error);
+        // Handle specific error scenarios
+        if (error.status === 404) {
+          console.error('Customer not found');
+        }
+      } finally {
         setLoading(false);
       }
     };
-
+  
     fetchData();
-  }, [customerId]);
+  }, [customerId, pb]);
 
   const handlePersonnelChange = async (selected) => {
     try {

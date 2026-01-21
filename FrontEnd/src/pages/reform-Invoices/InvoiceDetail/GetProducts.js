@@ -6,11 +6,11 @@ import {
 import PropTypes from 'prop-types';
 import { convertCurrency, formatCurrency } from './currencyUtils';
 
-const GetProducts = ({ onProductsSelect, exchangeRates, pb }) => {
+const GetProducts = ({ onProductsSelect, exchangeRates, pb, initialProducts = [] }) => {
   // State Declarations - TRY  kullanıyoruz
   const [currencies] = useState(['TRY', 'USD', 'EUR', 'GBP']);
   const [stockTypes] = useState(['Adet', 'Kg', 'Metre', 'Litre']);
-  const [selectedProducts, setSelectedProducts] = useState([]);
+  const [selectedProducts, setSelectedProducts] = useState(initialProducts);
   const [displayCurrency, setDisplayCurrency] = useState('TRY');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('list');
@@ -49,6 +49,13 @@ const GetProducts = ({ onProductsSelect, exchangeRates, pb }) => {
     fetchProducts();
   }, [pb]);
 
+  // Prop'tan gelen ürünleri takip et
+  useEffect(() => {
+    if (initialProducts && initialProducts.length > 0) {
+      setSelectedProducts(initialProducts);
+    }
+  }, [initialProducts]);
+
   // 2. Yeni useEffect - Totaller için
   useEffect(() => {
     const grandTotal = calculateGrandTotal();
@@ -57,20 +64,20 @@ const GetProducts = ({ onProductsSelect, exchangeRates, pb }) => {
       currency: displayCurrency,
       allTotals: grandTotal // Tüm totalleri de gönderelim
     });
-    
+
     // Hem ürünleri hem de hesaplanmış tüm totalleri gönderelim
     onProductsSelect(selectedProducts, displayCurrency, grandTotal);
   }, [selectedProducts, displayCurrency]);
 
-const handleDisplayCurrencyChange = (e) => {
-  const newCurrency = e.target.value;
-  setDisplayCurrency(newCurrency);
-  
-  const grandTotal = calculateGrandTotal();
-  console.log('Currency Change - Grand Total:', grandTotal);
-  
-  onProductsSelect(selectedProducts, newCurrency, grandTotal[newCurrency]);
-};
+  const handleDisplayCurrencyChange = (e) => {
+    const newCurrency = e.target.value;
+    setDisplayCurrency(newCurrency);
+
+    const grandTotal = calculateGrandTotal();
+    console.log('Currency Change - Grand Total:', grandTotal);
+
+    onProductsSelect(selectedProducts, newCurrency, grandTotal[newCurrency]);
+  };
 
 
   // Para birimi dönüşüm fonksiyonu düzeltmesi
@@ -140,23 +147,23 @@ const handleDisplayCurrencyChange = (e) => {
     console.log('Exchange Rates:', exchangeRates);
 
     return selectedProducts.reduce((totals, product) => {
-        const productTotal = calculateProductTotal(product);
-        console.log(`Product Total for ${product.product_name}:`, productTotal);
+      const productTotal = calculateProductTotal(product);
+      console.log(`Product Total for ${product.product_name}:`, productTotal);
 
-        currencies.forEach(currency => {
-            const convertedAmount = convertProductPrice(
-                productTotal.amount,
-                productTotal.currency,
-                currency
-            );
-            totals[currency] = (totals[currency] || 0) +
-              (currency === productTotal.currency ? productTotal.amount : convertedAmount);
-        });
+      currencies.forEach(currency => {
+        const convertedAmount = convertProductPrice(
+          productTotal.amount,
+          productTotal.currency,
+          currency
+        );
+        totals[currency] = (totals[currency] || 0) +
+          (currency === productTotal.currency ? productTotal.amount : convertedAmount);
+      });
 
-        console.log('Current Totals:', totals);
-        return totals;
+      console.log('Current Totals:', totals);
+      return totals;
     }, {});
-};
+  };
 
 
 
@@ -191,26 +198,26 @@ const handleDisplayCurrencyChange = (e) => {
       unitPrice: parseFloat(manualProduct.sales_price_incl_vat) || 0,
       selectedStockType: manualProduct.stock_type
     };
-  
+
     const updatedProducts = [...selectedProducts, newProduct];
     setSelectedProducts(updatedProducts);
-    
+
     const grandTotal = calculateGrandTotal();
     onProductsSelect(updatedProducts, displayCurrency, grandTotal[displayCurrency]);
-  
-    // State'i sıfırla
-  setManualProduct({
-    product_name: '',
-    product_code: '',
-    stock_quantity: 1,
-    stock_type: 'Adet',
-    currency: 'TRY',
-    sales_price_incl_vat: '',
-    description: '',
-    isManual: true
-  });
 
-  setIsModalOpen(false);
+    // State'i sıfırla
+    setManualProduct({
+      product_name: '',
+      product_code: '',
+      stock_quantity: 1,
+      stock_type: 'Adet',
+      currency: 'TRY',
+      sales_price_incl_vat: '',
+      description: '',
+      isManual: true
+    });
+
+    setIsModalOpen(false);
   };
 
   // Para birimi görüntüleme fonksiyonu
@@ -650,7 +657,8 @@ const handleDisplayCurrencyChange = (e) => {
 GetProducts.propTypes = {
   onProductsSelect: PropTypes.func.isRequired, // (products, currency, total) => void
   exchangeRates: PropTypes.object.isRequired,
-  pb: PropTypes.object.isRequired
+  pb: PropTypes.object.isRequired,
+  initialProducts: PropTypes.array
 };
 
 export default GetProducts;

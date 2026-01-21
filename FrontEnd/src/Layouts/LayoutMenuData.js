@@ -68,7 +68,7 @@ const Navdata = () => {
     },
     {
       id: "products",
-      label: "Products",
+      label: "Urunler",
       icon: "ri-product-hunt-line",
       link: "/#",
       click: function (e) {
@@ -81,13 +81,13 @@ const Navdata = () => {
       subItems: [
         {
           id: "productList",
-          label: "Product List",
+          label: "Urun Listesi",
           link: "/reform-products/list",
           parentId: "products",
         },
         {
           id: "productAdd",
-          label: "Product Add",
+          label: "Urun Ekle",
           link: "/reform-products/add",
           parentId: "products",
         },
@@ -95,7 +95,7 @@ const Navdata = () => {
     },
     {
       id: "invoices",
-      label: "Invoices",
+      label: "Teklif",
       icon: "ri-file-list-3-line",
       link: "/#",
       click: function (e) {
@@ -108,33 +108,27 @@ const Navdata = () => {
       subItems: [
         {
           id: "reforminvoiceList",
-          label: "reform List Invoice",
+          label: "Teklif Listesi",
           link: "/reform-invoices/list",
           parentId: "invoices",
         },
         {
           id: "reforminvoiceDetail",
-          label: "reformInvoice Detail",
+          label: "Teklif Yarat",
           link: "/reform-invoices/detail",
-          parentId: "invoices",
-        },
-        {
-          id: "reforminvoiceCreate",
-          label: "reform Create Invoice",
-          link: "/reform-invoices/create",
           parentId: "invoices",
         },
       ],
     },
     {
       id: "calendar",
-      label: "Calendar",
+      label: "Takvim",
       icon: "ri-calendar-2-line",
       link: "/reform-calendar",
     },
     {
       id: "customers",
-      label: "Customers",
+      label: "Musteri",
       icon: "ri-user-2-line",
       link: "/reform-customers/list",
       click: function (e) {
@@ -146,7 +140,7 @@ const Navdata = () => {
     },
     {
       id: "categories",
-      label: "Categories",
+      label: "Kategori",
       icon: "ri-list-check",
       link: "/reform-categories",
       click: function (e) {
@@ -159,13 +153,13 @@ const Navdata = () => {
     },
     {
       id: "personel",
-      label: "Personel",
+      label: "Sirket Calisanlari",
       icon: "ri-map-pin-user-fill",
       link: "/reform-personel",
     },
     {
       id: "suppliers",
-      label: "Suppliers",
+      label: "Tedarikci",
       icon: "ri-user-follow-line",
       link: "/#",
       click: function (e) {

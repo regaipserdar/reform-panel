@@ -1,11 +1,7 @@
-import React, { useEffect, useContext } from 'react';
-import { Navigate } from "react-router-dom";
-import { useDispatch } from "react-redux";
-import { PocketBaseContext } from '../../PocketBaseContext';
-import { logoutUser } from "../../slices/auth/login/thunk";
+// Removed logoutUser import
 
 const Logout = () => {
-  const dispatch = useDispatch();
+  // const dispatch = useDispatch(); // Not used if we remove logoutUser
   const pb = useContext(PocketBaseContext);
 
   useEffect(() => {
@@ -14,14 +10,15 @@ const Logout = () => {
         if (pb.authStore.isValid) {
           await pb.authStore.clear();
         }
-        dispatch(logoutUser());
+        sessionStorage.removeItem("authUser"); // Clean up legacy auth item if present
+        // dispatch(logoutUser()); // Removed dispatch
       } catch (error) {
         console.error("Çıkış sırasında bir hata oluştu:", error);
       }
     };
 
     performLogout();
-  }, [dispatch, pb]);
+  }, [pb]);
 
   return <Navigate to="/login" />;
 };

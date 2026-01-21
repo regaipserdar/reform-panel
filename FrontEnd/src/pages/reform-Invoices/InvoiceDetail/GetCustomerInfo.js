@@ -14,11 +14,11 @@ import {
 } from 'reactstrap';
 import { PocketBaseContext } from '../../../PocketBaseContext';
 
-const GetCustomerInfo = ({ onCustomerSelect }) => {
+const GetCustomerInfo = ({ onCustomerSelect, initialCustomerInfo = null, initialSelectedContacts = [] }) => {
     const pb = useContext(PocketBaseContext);
     const [customers, setCustomers] = useState([]);
-    const [selectedCustomer, setSelectedCustomer] = useState(null);
-    const [selectedContacts, setSelectedContacts] = useState([]);
+    const [selectedCustomer, setSelectedCustomer] = useState(initialCustomerInfo);
+    const [selectedContacts, setSelectedContacts] = useState(initialSelectedContacts);
     const [searchTerm, setSearchTerm] = useState('');
     const [contactSearchTerm, setContactSearchTerm] = useState('');
     const [filteredCustomers, setFilteredCustomers] = useState([]);
@@ -52,6 +52,20 @@ const GetCustomerInfo = ({ onCustomerSelect }) => {
         }
     }, [pb]);
 
+    useEffect(() => {
+        const initializeInitialData = async () => {
+            if (initialCustomerInfo) {
+                setSelectedCustomer(initialCustomerInfo);
+                const personnel = await fetchPersonnel(initialCustomerInfo);
+                setPersonnelList(personnel);
+            }
+            if (initialSelectedContacts) {
+                setSelectedContacts(initialSelectedContacts);
+            }
+        };
+        initializeInitialData();
+    }, [initialCustomerInfo, initialSelectedContacts]);
+
     // Fetch personnel for selected customer
     const fetchPersonnel = async (customer) => {
         try {
@@ -84,56 +98,56 @@ const GetCustomerInfo = ({ onCustomerSelect }) => {
 
 
     // GetCustomerInfo.js içinde handleCustomerSelect fonksiyonunu güncelleyelim
-const handleCustomerSelect = async (customer) => {
-    try {
-        console.log('Selected customer:', customer);
-        const personnel = await fetchPersonnel(customer);
-        console.log('Fetched personnel:', personnel);
-        
-        // Customer nesnesini oluştururken selectedContacts'ı da ekleyelim
-        const updatedCustomer = {
-            ...customer,
-            showAdditionalNotes: customer.showAdditionalNotes || false,
-            additionalNotes: customer.additionalNotes || '',
-            personnel: personnel,
-            selectedContacts: [] // Başlangıçta boş dizi olarak ekleyelim
-        };
+    const handleCustomerSelect = async (customer) => {
+        try {
+            console.log('Selected customer:', customer);
+            const personnel = await fetchPersonnel(customer);
+            console.log('Fetched personnel:', personnel);
 
-        setSelectedCustomer(updatedCustomer);
-        setPersonnelList(personnel);
-        setSelectedContacts([]); // Yeni müşteri seçildiğinde seçili kişileri sıfırla
+            // Customer nesnesini oluştururken selectedContacts'ı da ekleyelim
+            const updatedCustomer = {
+                ...customer,
+                showAdditionalNotes: customer.showAdditionalNotes || false,
+                additionalNotes: customer.additionalNotes || '',
+                personnel: personnel,
+                selectedContacts: [] // Başlangıçta boş dizi olarak ekleyelim
+            };
 
-        // Parent componente güncellenmiş müşteri bilgisini gönder
-        onCustomerSelect(updatedCustomer);
-        
-        setContactsModalOpen(true);
-        setIsModalOpen(false);
-    } catch (error) {
-        console.error('Error selecting customer:', error);
-        setError('Müşteri personel bilgileri yüklenirken hata oluştu');
-    }
-};
+            setSelectedCustomer(updatedCustomer);
+            setPersonnelList(personnel);
+            setSelectedContacts([]); // Yeni müşteri seçildiğinde seçili kişileri sıfırla
 
-// handleContactSelect fonksiyonunu da güncelleyelim
-const handleContactSelect = (contact, isSelected) => {
-    let newContacts;
-    if (isSelected) {
-        newContacts = [...selectedContacts, contact];
-    } else {
-        newContacts = selectedContacts.filter(c => c.id !== contact.id);
-    }
-    setSelectedContacts(newContacts);
+            // Parent componente güncellenmiş müşteri bilgisini gönder
+            onCustomerSelect(updatedCustomer);
 
-    // Müşteri bilgisini güncellerken selectedContacts'ı da güncelle
-    const updatedCustomer = {
-        ...selectedCustomer,
-        selectedContacts: newContacts // Seçili kişileri güncelle
+            setContactsModalOpen(true);
+            setIsModalOpen(false);
+        } catch (error) {
+            console.error('Error selecting customer:', error);
+            setError('Müşteri personel bilgileri yüklenirken hata oluştu');
+        }
     };
-    setSelectedCustomer(updatedCustomer);
-    onCustomerSelect(updatedCustomer);
-};
 
-   // Render contact details in modal
+    // handleContactSelect fonksiyonunu da güncelleyelim
+    const handleContactSelect = (contact, isSelected) => {
+        let newContacts;
+        if (isSelected) {
+            newContacts = [...selectedContacts, contact];
+        } else {
+            newContacts = selectedContacts.filter(c => c.id !== contact.id);
+        }
+        setSelectedContacts(newContacts);
+
+        // Müşteri bilgisini güncellerken selectedContacts'ı da güncelle
+        const updatedCustomer = {
+            ...selectedCustomer,
+            selectedContacts: newContacts // Seçili kişileri güncelle
+        };
+        setSelectedCustomer(updatedCustomer);
+        onCustomerSelect(updatedCustomer);
+    };
+
+    // Render contact details in modal
     const renderContactItem = (contact) => (
         <div key={contact.id} className="contact-item border rounded p-3 mb-2">
             <div className="d-flex align-items-center">
@@ -422,7 +436,7 @@ const handleContactSelect = (contact, isSelected) => {
                             </Table>
                         </div>
                     )}
-                    
+
                     {error && (
                         <div className="alert alert-danger mt-3" role="alert">
                             {error}

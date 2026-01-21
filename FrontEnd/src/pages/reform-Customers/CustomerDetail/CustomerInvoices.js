@@ -5,114 +5,173 @@ import {
   CardBody,
   CardHeader,
   Badge,
-  Table
+  Table,
+  Alert
 } from 'reactstrap';
 
-const CustomerInvoices = ({ pb, customerId }) => {
-  const [invoices, setInvoices] = useState([]);
+const CustomerQuotes = ({ pb, customerId }) => {
+  const [quotes, setQuotes] = useState([]);
   const [loading, setLoading] = useState(true);
-
-  const fetchInvoices = async () => {
-    try {
-      const response = await pb.collection('invoices').getList(1, 50, {
-        filter: `customer = "${customerId}"`,
-        sort: '-created'
-      });
-      setInvoices(response.items);
-    } catch (error) {
-      console.error('Error fetching invoices:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [error, setError] = useState(null);
 
   useEffect(() => {
-    fetchInvoices();
-  }, [customerId]);
+    const fetchQuotes = async () => {
+      if (!customerId) {
+        setLoading(false);
+        return;
+      }
+
+      try {
+        setLoading(true);
+        setError(null);
+
+        // PocketBase SDK'yı kullanarak veri çekme
+        const resultList = await pb.collection('invoices').getList(1, 50, {
+          filter: `customer = "${customerId}"`
+        });
+        
+        console.log("Customer ID:", customerId);
+        console.log('Fetched quotes:', resultList);
+        
+        if (resultList && resultList.items) {
+          setQuotes(resultList.items);
+        } else {
+          setQuotes([]);
+        }
+      } catch (error) {
+        console.error('Error fetching quotes:', error);
+        setError(error.message || 'Teklifler yüklenirken bir hata oluştu');
+        setQuotes([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    // PocketBase bağlantısını kontrol ediyoruz
+    if (!pb) {
+      setError('PocketBase bağlantısı bulunamadı');
+      setLoading(false);
+      return;
+    }
+
+    fetchQuotes();
+  }, [customerId, pb]);
 
   const getStatusBadgeColor = (status) => {
     const statusColors = {
-      'Ödendi': 'success',
-      'Ödenmedi': 'danger',
-      'Beklemede': 'warning',
+      'Taslak': 'warning',
+      'Onaylandı': 'success',
+      'Reddedildi': 'danger',
+      'Beklemede': 'info',
       'İptal Edildi': 'secondary'
     };
     return statusColors[status] || 'primary';
   };
 
+  // Para birimi formatlaması
+  const formatCurrency = (amount, currency = 'TRY') => {
+    if (!amount) return '0.00';
+    
+    try {
+      return new Intl.NumberFormat('tr-TR', {
+        style: 'currency',
+        currency: currency
+      }).format(amount);
+    } catch (error) {
+      return `${amount} ${currency}`;
+    }
+  };
+
   if (loading) {
-    return <div className="text-center p-3">Loading...</div>;
+    return (
+      <div className="text-center p-3">
+        <div className="spinner-border text-primary m-1" role="status">
+          <span className="sr-only">Yükleniyor...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <Alert color="danger">
+        <i className="ri-error-warning-line me-2"></i>
+        {error}
+      </Alert>
+    );
   }
 
   return (
     <Card>
-      <CardHeader>
-        <h5 className="card-title mb-0">Faturalar</h5>
+      <CardHeader className="d-flex justify-content-between align-items-center">
+        <h5 className="card-title mb-0">Teklifler</h5>
+        <span className="badge bg-secondary">
+          Toplam: {quotes.length}
+        </span>
       </CardHeader>
       <CardBody>
         <div className="table-responsive">
           <Table className="table-hover table-nowrap mb-0">
             <thead>
               <tr>
-                <th>Fatura No</th>
-                <th>İsim</th>
-                <th>Tutar</th>
-                <th>Son Ödeme</th>
+                <th>Teklif No</th>
+                <th>Başlık</th>
+                <th>Tutar (Tüm Para Birimleri)</th>
+                <th>Oluşturma Tarihi</th>
+                <th>Geçerlilik Tarihi</th>
                 <th>Durum</th>
-                <th>Raporlar</th>
               </tr>
             </thead>
             <tbody>
-              {invoices.map((invoice) => (
-                <tr key={invoice.id}>
-                  <td>{invoice.invoice_number}</td>
-                  <td>{invoice.name}</td>
-                  <td>₺{invoice.total_amount?.toLocaleString()}</td>
-                  <td>{new Date(invoice.due_date).toLocaleDateString()}</td>
-                  <td>
-                    <Badge color={getStatusBadgeColor(invoice.payment_status)}>
-                      {invoice.payment_status}
-                    </Badge>
-                  </td>
-                  <td>
-                    {invoice.report && invoice.report.length > 0 ? (
-                      <div className="d-flex gap-2">
-                        {invoice.report.map((file, index) => (
-                          <a
-                            key={index}
-                            href="#"
-                            className="link-primary"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              // Download logic
-                            }}
-                          >
-                            <i className="ri-file-text-line"></i> {index + 1}
-                          </a>
-                        ))}
-                      </div>
-                    ) : (
-                      <span className="text-muted">-</span>
-                    )}
+              {quotes.length > 0 ? (
+                quotes.map((quote) => (
+                  <tr key={quote.id}>
+                    <td>{quote.invoice_number}</td>
+                    <td>{quote.title}</td>
+                    <td>
+                      {quote.total_amount && typeof quote.total_amount === 'object' ? (
+                        Object.entries(quote.total_amount).map(([currency, amount]) => (
+                          <div key={currency}>
+                            {formatCurrency(amount, currency)}
+                          </div>
+                        ))
+                      ) : (
+                        'Tutar bilgisi bulunamadı'
+                      )}
+                    </td>
+                    <td>{new Date(quote.due_date).toLocaleDateString('tr-TR')}</td>
+                    <td>
+                      {quote.valid_until ? 
+                        new Date(quote.valid_until).toLocaleDateString('tr-TR') : 
+                        '-'
+                      }
+                    </td>
+                    <td>
+                      <Badge color={getStatusBadgeColor(quote.status)}>
+                        {quote.status}
+                      </Badge>
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan="6" className="text-center text-muted py-4">
+                    <i className="ri-file-list-3-line fs-24 mb-2 d-block"></i>
+                    Henüz teklif bulunmuyor
                   </td>
                 </tr>
-              ))}
+              )}
             </tbody>
           </Table>
-          {invoices.length === 0 && (
-            <div className="text-center text-muted py-4">
-              <p className="mb-0">Fatura bulunamadı</p>
-            </div>
-          )}
         </div>
       </CardBody>
     </Card>
   );
 };
 
-CustomerInvoices.propTypes = {
+CustomerQuotes.propTypes = {
   pb: PropTypes.object.isRequired,
   customerId: PropTypes.string.isRequired
 };
 
-export default CustomerInvoices;
+export default CustomerQuotes;

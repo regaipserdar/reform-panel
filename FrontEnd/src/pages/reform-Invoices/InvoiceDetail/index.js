@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
+import { useParams, useNavigate } from "react-router-dom";
 import {
     CardBody, Row, Col, Card, Container, Form, Alert, Label, Input
 } from "reactstrap";
@@ -28,6 +29,8 @@ import SaveHandler from './SaveHandler';
 
 const InvoiceDetail = () => {
     document.title = "Teklif Olustur | Reform Panel";
+    const { id } = useParams();
+    const navigate = useNavigate();
     const pb = usePocketBase();
     const { exportToPDF } = usePDFExport();
     const [displayCurrency, setDisplayCurrency] = useState('TRY'); //save islemi icin 
@@ -78,8 +81,42 @@ const InvoiceDetail = () => {
                     message: 'Kurlar başarıyla yüklendi'
                 });
 
-                if (currentInvoice?.id) {
-                    const history = await getVersionHistory(pb, currentInvoice.id);
+                if (id) {
+                    const record = await pb.collection('invoices').getOne(id, {
+                        expand: 'customer,selected_contacts'
+                    });
+
+                    setCurrentInvoice(record);
+                    setTitle(record.title || '');
+                    setStatus(record.status || 'Taslak');
+                    setInvoiceNumber(record.invoice_number || '');
+                    setInvoiceDate(record.invoice_date || '');
+                    setDueDate(record.due_date ? new Date(record.due_date).toISOString().split('T')[0] : '');
+                    setValidUntil(record.valid_until ? new Date(record.valid_until).toISOString().split('T')[0] : '');
+                    setDisplayCurrency(record.currency || 'TRY');
+
+                    if (record.expand?.customer) {
+                        setCustomerInfo(record.expand.customer);
+                        if (record.expand.selected_contacts) {
+                            setSelectedContacts(Array.isArray(record.expand.selected_contacts)
+                                ? record.expand.selected_contacts
+                                : [record.expand.selected_contacts]);
+                        }
+                    }
+
+                    if (record.products) {
+                        setSelectedProducts(typeof record.products === 'string' ? JSON.parse(record.products) : record.products);
+                    }
+
+                    if (record.notes) {
+                        setSelectedNotes(typeof record.notes === 'string' ? JSON.parse(record.notes) : record.notes);
+                    }
+
+                    if (record.total_amount) {
+                        setTotals(typeof record.total_amount === 'string' ? JSON.parse(record.total_amount) : record.total_amount);
+                    }
+
+                    const history = await getVersionHistory(pb, record.original_invoice || record.id);
                     setVersionHistory(history);
                 }
             } catch (error) {
@@ -94,12 +131,14 @@ const InvoiceDetail = () => {
         };
 
         setupInitialData();
-    }, [currentInvoice, pb]);
+    }, [id, pb]);
 
     // Versiyon kontrolü için status değişiklik izleyicisi
     useEffect(() => {
-        if (currentInvoice && status !== currentInvoice.status) {
-            // Eğer durum değiştiyse ve mevcut bir teklif varsa, yeni versiyon oluşturma modalını aç
+        if (currentInvoice && status !== currentInvoice.status && currentInvoice.id) {
+            // Sadece gerçekten bir fark varsa ve ilk yükleme değilse (status Taslak'tan farklıysa veya currentInvoice set edilmişse)
+            // Aslında setupInitialData içinde setStatus yapıyoruz, bu da bu effect'i tetikliyor.
+            // Bunu engellemek için mevcut status ile currentInvoice.status'ü karşılaştırıyoruz ama setupInitialData bittiğinde bunlar eşit olmalı.
             setVersionNote(`Durum değişikliği: ${currentInvoice.status} -> ${status}`);
             setShowVersionModal(true);
         }
@@ -460,6 +499,8 @@ const InvoiceDetail = () => {
                                     <GetCustomerInfo
                                         pb={pb}
                                         onCustomerSelect={handleCustomerSelect}
+                                        initialCustomerInfo={customerInfo}
+                                        initialSelectedContacts={selectedContacts}
                                     />
                                 </CardBody>
 
@@ -470,12 +511,14 @@ const InvoiceDetail = () => {
                                         exchangeRates={exchangeRates}
                                         onCurrencyChange={handleDisplayCurrencyChange}
                                         initialCurrency={displayCurrency}
+                                        initialProducts={selectedProducts}
                                     />
                                 </CardBody>
 
                                 <CardBody className="p-4 border-top border-top-dashed">
                                     <GetAndSelectNotes
                                         onNotesSelect={handleNotesSelect}
+                                        initialNotes={selectedNotes}
                                     />
                                 </CardBody>
 

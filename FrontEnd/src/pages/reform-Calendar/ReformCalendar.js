@@ -36,12 +36,14 @@ const ReformCalendar = () => {
         location: record.location,
         description: record.description,
         extendedProps: {
-          customer: record.expand?.customer_id,
-          service: record.expand?.service_id,
-          product: record.expand?.product_id,
-          invoice: record.expand?.invoice_id,
+          customer_ids: record.customer_id || [],
+          service_ids: record.service_id || [],
+          product_ids: record.product_id || [],
+          invoice_ids: record.invoice_id || [],
+          location: record.location,
+          description: record.description,
           status: record.status,
-          event_type: record.event_type[0],
+          event_type: record.event_type || [],
         }
       }));
 
@@ -82,11 +84,11 @@ const ReformCalendar = () => {
       location: event.extendedProps.location,
       description: event.extendedProps.description,
       status: event.extendedProps.status,
-      event_type: [event.extendedProps.event_type],
-      customer_id: event.extendedProps.customer ? [event.extendedProps.customer.id] : [],
-      service_id: event.extendedProps.service ? [event.extendedProps.service.id] : [],
-      product_id: event.extendedProps.product ? [event.extendedProps.product.id] : [],
-      invoice_id: event.extendedProps.invoice ? [event.extendedProps.invoice.id] : [],
+      event_type: Array.isArray(event.extendedProps.event_type) ? event.extendedProps.event_type : [event.extendedProps.event_type],
+      customer_id: event.extendedProps.customer_ids || [],
+      service_id: event.extendedProps.service_ids || [],
+      product_id: event.extendedProps.product_ids || [],
+      invoice_id: event.extendedProps.invoice_ids || [],
     });
     setIsEditModalOpen(true);
   };
@@ -124,6 +126,20 @@ const ReformCalendar = () => {
 
   return (
     <div className="page-content">
+      <style>
+        {`
+          .fc-event {
+            padding: 2px 5px !important;
+          }
+          .fc-event-title, .fc-event-time {
+            color: black !important;
+            font-weight: 500;
+          }
+          .fc-v-event .fc-event-title {
+             color: black !important;
+          }
+        `}
+      </style>
       <Container fluid>
         <Row>
           <Col xs={12}>
@@ -141,6 +157,7 @@ const ReformCalendar = () => {
                       slotDuration={"00:15:00"}
                       handleWindowResize={true}
                       themeSystem="bootstrap"
+                      locale="tr"
                       headerToolbar={{
                         left: "prev,next today",
                         center: "title",

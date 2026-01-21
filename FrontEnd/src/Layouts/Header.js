@@ -6,9 +6,9 @@ import { createSelector } from 'reselect';
 import { usePocketBase } from '../PocketBaseContext';
 
 //import images
-import logoSm from "../assets/images/logo-sm.png";
-import logoDark from "../assets/images/logo-dark.png";
-import logoLight from "../assets/images/logo-light.png";
+import logoSm from "../assets/images/logo.png";
+import logoDark from "../assets/images/logo.png";
+import logoLight from "../assets/images/logo.png";
 
 //import Components
 import SearchOption from '../Components/Common/SearchOption';
@@ -126,7 +126,6 @@ const Header = ({ onChangeLayoutMode, layoutModeType, headerClass, userProfile }
                                 </DropdownMenu>
                             </Dropdown>
 
-                            <LanguageDropdown />
                             <FullScreenDropdown />
                             <LightDark
                                 layoutMode={layoutModeType}

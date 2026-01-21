@@ -5,7 +5,7 @@ import SimpleBar from "simplebar-react";
 
 const ReformUpcomingEvents = ({ event }) => {
   const formatDate = (date) => {
-    return new Date(date).toLocaleDateString("en-GB", {
+    return new Date(date).toLocaleDateString("tr-TR", {
       day: "numeric",
       month: "short",
       year: "numeric",
@@ -13,10 +13,10 @@ const ReformUpcomingEvents = ({ event }) => {
   };
 
   const formatTime = (date) => {
-    return new Date(date).toLocaleTimeString("en-US", {
-      hour: "numeric",
-      minute: "numeric",
-      hour12: true,
+    return new Date(date).toLocaleTimeString("tr-TR", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
     });
   };
 
@@ -25,8 +25,8 @@ const ReformUpcomingEvents = ({ event }) => {
   const startTime = formatTime(event.start);
   const endTime = event.end ? formatTime(event.end) : null;
 
-  const dateString = endDate && endDate !== startDate ? `${startDate} to ${endDate}` : startDate;
-  const timeString = endTime && endTime !== startTime ? `${startTime} to ${endTime}` : startTime;
+  const dateString = endDate && endDate !== startDate ? `${startDate} - ${endDate}` : startDate;
+  const timeString = endTime && endTime !== startTime ? `${startTime} - ${endTime}` : startTime;
 
   return (
     <Card className="mb-3">
@@ -44,7 +44,7 @@ const ReformUpcomingEvents = ({ event }) => {
         </div>
         <h6 className="card-title fs-16">{event.title}</h6>
         <p className="text-muted text-truncate-two-lines mb-0">
-          {event.description || "No description available"}
+          {event.description || "Açıklama bulunmuyor"}
         </p>
       </CardBody>
     </Card>
@@ -70,7 +70,7 @@ const UpcomingEvents = ({ events }) => {
         ) : (
           <Card className="mb-3">
             <CardBody>
-              <p className="text-muted mb-0">No upcoming events</p>
+              <p className="text-muted mb-0">Yaklaşan etkinlik bulunmuyor</p>
             </CardBody>
           </Card>
         )}

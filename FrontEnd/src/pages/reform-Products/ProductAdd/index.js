@@ -9,6 +9,7 @@ import BreadCrumb from "../../../Components/Common/BreadCrumb";
 import Dropzone from "react-dropzone";
 import { CKEditor } from "@ckeditor/ckeditor5-react";
 import ClassicEditor from "@ckeditor/ckeditor5-build-classic";
+import { toast } from "react-toastify";
 
 const ProductAdd = () => {
   document.title = "Products | Reform Panel";
@@ -77,15 +78,15 @@ const ProductAdd = () => {
         }
 
         if (selectedFiles.length > 0) {
-          formData.append("picture", selectedFiles[0], selectedFiles[0].name);
+          formData.append("picture", selectedFiles[0].file, selectedFiles[0].name);
         }
 
         const record = await pb.collection('products').create(formData);
-  console.log("Ürün başarıyla eklendi:", record);
-  navigate("/reform-products/list");
+        toast.success("Ürün başarıyla eklendi");
+        navigate("/reform-products/list");
       } catch (error) {
         console.error("Error adding product:", error);
-        alert("Ürün eklenirken bir hata oluştu. Lütfen tekrar deneyin.");
+        toast.error("Ürün eklenirken bir hata oluştu. Lütfen tekrar deneyin.");
       }
     }
   });
@@ -102,22 +103,26 @@ const ProductAdd = () => {
       const isValidSize = file.size <= MAX_FILE_SIZE;
 
       if (!isValidType) {
-        alert('Sadece JPEG, PNG, GIF ve WEBP dosyaları kabul edilmektedir.');
+        toast.warning('Sadece JPEG, PNG, GIF ve WEBP dosyaları kabul edilmektedir.');
+        return false;
       }
       if (!isValidSize) {
-        alert('Dosya boyutu 5MB\'dan küçük olmalıdır.');
+        toast.warning('Dosya boyutu 5MB\'dan küçük olmalıdır.');
+        return false;
       }
 
-      return isValidType && isValidSize;
+      return true;
     });
 
-    const formattedFiles = validFiles.map(file => ({
-      ...file,
+    // Keep original file objects for FormData, create previews separately
+    const filesWithPreviews = validFiles.map(file => ({
+      file: file, // Original file for FormData
       preview: URL.createObjectURL(file),
-      formattedSize: formatBytes(file.size)
+      formattedSize: formatBytes(file.size),
+      name: file.name
     }));
 
-    setSelectedFiles(formattedFiles);
+    setSelectedFiles(filesWithPreviews);
   };
 
   const formatBytes = (bytes, decimals = 2) => {
@@ -142,7 +147,7 @@ const ProductAdd = () => {
                     <h4 className="card-title mb-4">Ürün Bilgileri</h4>
                     <Row>
                       <Col md={6}>
-                        <div className="mb-3">
+                        <div className="mb-3 position-relative">
                           <Label htmlFor="product_name" className="form-label">Ürün Adı</Label>
                           <Input
                             type="text"
@@ -153,12 +158,12 @@ const ProductAdd = () => {
                             invalid={validation.touched.product_name && validation.errors.product_name}
                           />
                           {validation.touched.product_name && validation.errors.product_name && (
-                            <FormFeedback type="invalid">{validation.errors.product_name}</FormFeedback>
+                            <FormFeedback type="invalid" tooltip>{validation.errors.product_name}</FormFeedback>
                           )}
                         </div>
                       </Col>
                       <Col md={6}>
-                        <div className="mb-3">
+                        <div className="mb-3 position-relative">
                           <Label htmlFor="product_code" className="form-label">Ürün Kodu</Label>
                           <Input
                             type="text"
@@ -169,7 +174,7 @@ const ProductAdd = () => {
                             invalid={validation.touched.product_code && validation.errors.product_code}
                           />
                           {validation.touched.product_code && validation.errors.product_code && (
-                            <FormFeedback type="invalid">{validation.errors.product_code}</FormFeedback>
+                            <FormFeedback type="invalid" tooltip>{validation.errors.product_code}</FormFeedback>
                           )}
                         </div>
                       </Col>
@@ -259,7 +264,7 @@ const ProductAdd = () => {
 
                     <Row>
                       <Col md={6}>
-                        <div className="mb-3">
+                        <div className="mb-3 position-relative">
                           <Label htmlFor="purchase_price_excl_vat" className="form-label">Alış Fiyatı (KDV Hariç)</Label>
                           <Input
                             type="number"
@@ -270,12 +275,12 @@ const ProductAdd = () => {
                             invalid={validation.touched.purchase_price_excl_vat && validation.errors.purchase_price_excl_vat}
                           />
                           {validation.touched.purchase_price_excl_vat && validation.errors.purchase_price_excl_vat && (
-                            <FormFeedback type="invalid">{validation.errors.purchase_price_excl_vat}</FormFeedback>
+                            <FormFeedback type="invalid" tooltip>{validation.errors.purchase_price_excl_vat}</FormFeedback>
                           )}
                         </div>
                       </Col>
                       <Col md={6}>
-                        <div className="mb-3">
+                        <div className="mb-3 position-relative">
                           <Label htmlFor="purchase_price_incl_vat" className="form-label">Alış Fiyatı (KDV Dahil)</Label>
                           <Input
                             type="number"
@@ -286,14 +291,14 @@ const ProductAdd = () => {
                             invalid={validation.touched.purchase_price_incl_vat && validation.errors.purchase_price_incl_vat}
                           />
                           {validation.touched.purchase_price_incl_vat && validation.errors.purchase_price_incl_vat && (
-                            <FormFeedback type="invalid">{validation.errors.purchase_price_incl_vat}</FormFeedback>
+                            <FormFeedback type="invalid" tooltip>{validation.errors.purchase_price_incl_vat}</FormFeedback>
                           )}
                         </div>
                       </Col>
                     </Row>
                     <Row>
                       <Col md={6}>
-                        <div className="mb-3">
+                        <div className="mb-3 position-relative">
                           <Label htmlFor="sales_price_excl_vat" className="form-label">Satış Fiyatı (KDV Hariç)</Label>
                           <Input
                             type="number"
@@ -304,12 +309,12 @@ const ProductAdd = () => {
                             invalid={validation.touched.sales_price_excl_vat && validation.errors.sales_price_excl_vat}
                           />
                           {validation.touched.sales_price_excl_vat && validation.errors.sales_price_excl_vat && (
-                            <FormFeedback type="invalid">{validation.errors.sales_price_excl_vat}</FormFeedback>
+                            <FormFeedback type="invalid" tooltip>{validation.errors.sales_price_excl_vat}</FormFeedback>
                           )}
                         </div>
                       </Col>
                       <Col md={6}>
-                        <div className="mb-3">
+                        <div className="mb-3 position-relative">
                           <Label htmlFor="sales_price_incl_vat" className="form-label">Satış Fiyatı (KDV Dahil)</Label>
                           <Input
                             type="number"
@@ -320,7 +325,7 @@ const ProductAdd = () => {
                             invalid={validation.touched.sales_price_incl_vat && validation.errors.sales_price_incl_vat}
                           />
                           {validation.touched.sales_price_incl_vat && validation.errors.sales_price_incl_vat && (
-                            <FormFeedback type="invalid">{validation.errors.sales_price_incl_vat}</FormFeedback>
+                            <FormFeedback type="invalid" tooltip>{validation.errors.sales_price_incl_vat}</FormFeedback>
                           )}
                         </div>
                       </Col>
@@ -332,7 +337,7 @@ const ProductAdd = () => {
                 <Card>
                   <CardBody>
                     <h4 className="card-title mb-4">Stok Bilgileri</h4>
-                    <div className="mb-3">
+                    <div className="mb-3 position-relative">
                       <Label htmlFor="stock_quantity" className="form-label">Stok Miktarı</Label>
                       <Input
                         type="number"
@@ -343,7 +348,7 @@ const ProductAdd = () => {
                         invalid={validation.touched.stock_quantity && validation.errors.stock_quantity}
                       />
                       {validation.touched.stock_quantity && validation.errors.stock_quantity && (
-                        <FormFeedback type="invalid">{validation.errors.stock_quantity}</FormFeedback>
+                        <FormFeedback type="invalid" tooltip>{validation.errors.stock_quantity}</FormFeedback>
                       )}
                     </div>
                   </CardBody>
@@ -351,7 +356,7 @@ const ProductAdd = () => {
                 <Card>
                   <CardBody>
                     <h4 className="card-title mb-4">KDV ve Para Birimi</h4>
-                    <div className="mb-3">
+                    <div className="mb-3 position-relative">
                       <Label htmlFor="kdv_vat_rate" className="form-label">KDV Oranı (%)</Label>
                       <Input
                         type="number"
@@ -362,10 +367,10 @@ const ProductAdd = () => {
                         invalid={validation.touched.kdv_vat_rate && validation.errors.kdv_vat_rate}
                       />
                       {validation.touched.kdv_vat_rate && validation.errors.kdv_vat_rate && (
-                        <FormFeedback type="invalid">{validation.errors.kdv_vat_rate}</FormFeedback>
+                        <FormFeedback type="invalid" tooltip>{validation.errors.kdv_vat_rate}</FormFeedback>
                       )}
                     </div>
-                    <div className="mb-3">
+                    <div className="mb-3 position-relative">
                       <Label htmlFor="currency" className="form-label">Para Birimi</Label>
                       <Input
                         type="select"
@@ -379,7 +384,7 @@ const ProductAdd = () => {
                         <option value="EUR">EUR</option>
                       </Input>
                       {validation.touched.currency && validation.errors.currency && (
-                        <FormFeedback type="invalid">{validation.errors.currency}</FormFeedback>
+                        <FormFeedback type="invalid" tooltip>{validation.errors.currency}</FormFeedback>
                       )}
                     </div>
                   </CardBody>

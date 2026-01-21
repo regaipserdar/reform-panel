@@ -76,10 +76,16 @@ const defaultNotes = [
 
 
 
-const GetAndSelectNotes = ({ onNotesSelect }) => {
+const GetAndSelectNotes = ({ onNotesSelect, initialNotes = [] }) => {
   const [modalOpen, setModalOpen] = useState(false);
-  const [selectedNotes, setSelectedNotes] = useState([]);
-  
+  const [selectedNotes, setSelectedNotes] = useState(initialNotes);
+
+  useEffect(() => {
+    if (initialNotes && initialNotes.length > 0) {
+      setSelectedNotes(initialNotes);
+    }
+  }, [initialNotes]);
+
   const toggleModal = () => setModalOpen(!modalOpen);
 
   const handleNotesSelect = (notes) => {
@@ -103,7 +109,7 @@ const GetAndSelectNotes = ({ onNotesSelect }) => {
         <div className="mb-3">
           <div className="d-flex align-items-center justify-content-between">
             <h5 className="mb-0">Teklif Notları</h5>
-            <Button 
+            <Button
               color="primary"
               onClick={toggleModal}
               size="sm"
@@ -121,7 +127,7 @@ const GetAndSelectNotes = ({ onNotesSelect }) => {
                 <h6 className="mb-3 fw-semibold text-uppercase">{category}</h6>
                 <ListGroup>
                   {notes.map((note) => (
-                    <ListGroupItem 
+                    <ListGroupItem
                       key={note.key}
                       className="px-0 border-0"
                     >
@@ -196,7 +202,7 @@ const NoteSelector = ({ isOpen, toggle, onNotesSelect, initialNotes = [] }) => {
         category: newCategory.name.toUpperCase(),
         notes: filteredNotes
       };
-      
+
       setManualCategories(prev => [...prev, newManualCategory]);
       setNewCategory({ name: '', notes: [''] });
     }
@@ -205,14 +211,14 @@ const NoteSelector = ({ isOpen, toggle, onNotesSelect, initialNotes = [] }) => {
   const handleNoteToggle = (categoryId, noteIndex) => {
     const noteKey = `${categoryId}-${noteIndex}`;
     const note = defaultNotes.find(cat => cat.id === categoryId)?.notes[noteIndex];
-    
+
     if (selectedNotes.some(n => n.key === noteKey)) {
       setSelectedNotes(selectedNotes.filter(n => n.key !== noteKey));
     } else {
-      setSelectedNotes([...selectedNotes, { 
-        key: noteKey, 
-        text: note, 
-        category: defaultNotes.find(cat => cat.id === categoryId).category 
+      setSelectedNotes([...selectedNotes, {
+        key: noteKey,
+        text: note,
+        category: defaultNotes.find(cat => cat.id === categoryId).category
       }]);
     }
   };
@@ -275,15 +281,15 @@ const NoteSelector = ({ isOpen, toggle, onNotesSelect, initialNotes = [] }) => {
             </Button>
           </div>
         </div>
-  
+
         <Row>
           <Col md={12} className="mb-4">
             <div className="d-flex justify-content-between align-items-center mb-3">
               <h5 className="mb-0">Seçilen Notlar</h5>
               {activeTab === 'default' && (
-                <Button 
-                  color="primary" 
-                  size="sm" 
+                <Button
+                  color="primary"
+                  size="sm"
                   onClick={() => setShowCustomNote(!showCustomNote)}
                 >
                   <i className="ri-add-line align-middle me-1"></i>
@@ -291,7 +297,7 @@ const NoteSelector = ({ isOpen, toggle, onNotesSelect, initialNotes = [] }) => {
                 </Button>
               )}
             </div>
-  
+
             {/* Seçili Notların Gösterimi */}
             {Object.entries(groupedSelectedNotes).length > 0 ? (
               Object.entries(groupedSelectedNotes).map(([category, notes]) => (
@@ -299,7 +305,7 @@ const NoteSelector = ({ isOpen, toggle, onNotesSelect, initialNotes = [] }) => {
                   <h6 className="text-muted border-bottom pb-2">{category}</h6>
                   <ListGroup>
                     {notes.map((note) => (
-                      <ListGroupItem 
+                      <ListGroupItem
                         key={note.key}
                         className="d-flex justify-content-between align-items-center p-2"
                       >
@@ -322,7 +328,7 @@ const NoteSelector = ({ isOpen, toggle, onNotesSelect, initialNotes = [] }) => {
               </div>
             )}
           </Col>
-  
+
           {activeTab === 'default' ? (
             /* Varsayılan Notlar Bölümü */
             <Col md={12}>
@@ -332,7 +338,7 @@ const NoteSelector = ({ isOpen, toggle, onNotesSelect, initialNotes = [] }) => {
                   <h6 className="text-muted border-bottom pb-2">{category.category}</h6>
                   <ListGroup>
                     {category.notes.map((note, index) => (
-                      <ListGroupItem 
+                      <ListGroupItem
                         key={index}
                         className="d-flex align-items-center p-2 cursor-pointer"
                         style={{ cursor: 'pointer' }}
@@ -342,7 +348,7 @@ const NoteSelector = ({ isOpen, toggle, onNotesSelect, initialNotes = [] }) => {
                           type="checkbox"
                           className="me-2"
                           checked={selectedNotes.some(n => n.key === `${category.id}-${index}`)}
-                          onChange={() => {}}
+                          onChange={() => { }}
                         />
                         <span className="small">{note}</span>
                       </ListGroupItem>
@@ -365,7 +371,7 @@ const NoteSelector = ({ isOpen, toggle, onNotesSelect, initialNotes = [] }) => {
                       onChange={(e) => setNewCategory(prev => ({ ...prev, name: e.target.value }))}
                     />
                   </div>
-                  
+
                   {newCategory.notes.map((note, index) => (
                     <div key={index} className="d-flex gap-2 mb-2">
                       <Input
@@ -386,7 +392,7 @@ const NoteSelector = ({ isOpen, toggle, onNotesSelect, initialNotes = [] }) => {
                       )}
                     </div>
                   ))}
-                  
+
                   <div className="d-flex gap-2 mt-3">
                     <Button
                       color="info"
@@ -407,7 +413,7 @@ const NoteSelector = ({ isOpen, toggle, onNotesSelect, initialNotes = [] }) => {
                   </div>
                 </CardBody>
               </Card>
-  
+
               {/* Manuel Oluşturulan Kategoriler */}
               {manualCategories.map((category) => (
                 <div key={category.id} className="mb-4">
@@ -416,7 +422,7 @@ const NoteSelector = ({ isOpen, toggle, onNotesSelect, initialNotes = [] }) => {
                     <Button
                       color="link"
                       className="text-danger p-0"
-                      onClick={() => setManualCategories(prev => 
+                      onClick={() => setManualCategories(prev =>
                         prev.filter(cat => cat.id !== category.id)
                       )}
                     >
@@ -425,7 +431,7 @@ const NoteSelector = ({ isOpen, toggle, onNotesSelect, initialNotes = [] }) => {
                   </h6>
                   <ListGroup>
                     {category.notes.map((note, index) => (
-                      <ListGroupItem 
+                      <ListGroupItem
                         key={index}
                         className="d-flex justify-content-between align-items-center p-2"
                       >
@@ -453,7 +459,7 @@ const NoteSelector = ({ isOpen, toggle, onNotesSelect, initialNotes = [] }) => {
             </Col>
           )}
         </Row>
-  
+
         <div className="text-end mt-4">
           <Button color="light" className="me-2" onClick={toggle}>
             İptal

@@ -18,7 +18,7 @@ const eventTypeOptions = [
   { value: 'Teknik Servis', label: 'Teknik Servis' },
 ];
 
-const CreateEventModal = ({ isOpen, toggle, selectedEvent, onEventAdded, pb })  => {
+const CreateEventModal = ({ isOpen, toggle, selectedEvent, onEventAdded, pb }) => {
   const [relatedData, setRelatedData] = useState({
     customers: [],
     services: [],
@@ -40,9 +40,9 @@ const CreateEventModal = ({ isOpen, toggle, selectedEvent, onEventAdded, pb })  
 
       setRelatedData({
         customers: customerRecords.map(customer => ({ value: customer.id, label: customer.name })),
-        services: serviceRecords.map(service => ({ value: service.id, label: service.name })),
+        services: serviceRecords.map(service => ({ value: service.id, label: service.name || service.title || "İsimsiz Hizmet" })),
         products: productRecords.map(product => ({ value: product.id, label: product.product_name })),
-        invoices: invoiceRecords.map(invoice => ({ value: invoice.id, label: invoice.name })),
+        invoices: invoiceRecords.map(invoice => ({ value: invoice.id, label: invoice.title || invoice.name || "İsimsiz Teklif" })),
       });
     } catch (error) {
       console.error("Error fetching related data:", error);
@@ -59,8 +59,8 @@ const CreateEventModal = ({ isOpen, toggle, selectedEvent, onEventAdded, pb })  
   }, [selectedEvent, fetchRelatedData]);
 
   const validationSchema = Yup.object({
-    title: Yup.string().required("Event name is required"),
-    event_type: Yup.array().min(1, "At least one event type is required"),
+    title: Yup.string().required("Etkinlik adı zorunludur"),
+    event_type: Yup.array().min(1, "En az bir etkinlik tipi seçilmelidir"),
   });
 
   const formik = useFormik({
@@ -107,14 +107,14 @@ const CreateEventModal = ({ isOpen, toggle, selectedEvent, onEventAdded, pb })  
   return (
     <Modal isOpen={isOpen} toggle={toggle} centered size="lg">
       <ModalHeader toggle={toggle} tag="h5" className="p-3 bg-info-subtle modal-title">
-        Create Event
+        Etkinlik Oluştur
       </ModalHeader>
       <ModalBody>
         <Form onSubmit={formik.handleSubmit}>
           <Row>
             <Col md={6}>
               <div className="mb-3">
-                <Label className="form-label">Event Name</Label>
+                <Label className="form-label">Etkinlik Adı</Label>
                 <Input
                   name="title"
                   type="text"
@@ -128,7 +128,7 @@ const CreateEventModal = ({ isOpen, toggle, selectedEvent, onEventAdded, pb })  
             </Col>
             <Col md={6}>
               <div className="mb-3">
-                <Label className="form-label">Event Type</Label>
+                <Label className="form-label">Etkinlik Tipi</Label>
                 <Select
                   isMulti
                   name="event_type"
@@ -144,7 +144,7 @@ const CreateEventModal = ({ isOpen, toggle, selectedEvent, onEventAdded, pb })  
           <Row>
             <Col md={12}>
               <div className="mb-3">
-                <Label>Event Date</Label>
+                <Label>Etkinlik Tarihi</Label>
                 <Flatpickr
                   className="form-control"
                   options={{
@@ -162,7 +162,7 @@ const CreateEventModal = ({ isOpen, toggle, selectedEvent, onEventAdded, pb })  
           <Row>
             <Col md={6}>
               <div className="mb-3">
-                <Label className="form-label">Description</Label>
+                <Label className="form-label">Açıklama</Label>
                 <Input
                   type="textarea"
                   rows="3"
@@ -172,7 +172,7 @@ const CreateEventModal = ({ isOpen, toggle, selectedEvent, onEventAdded, pb })  
             </Col>
             <Col md={6}>
               <div className="mb-3">
-                <Label className="form-label">Location</Label>
+                <Label className="form-label">Konum</Label>
                 <Input
                   name="location"
                   type="text"
@@ -184,7 +184,7 @@ const CreateEventModal = ({ isOpen, toggle, selectedEvent, onEventAdded, pb })  
           <Row>
             <Col md={6}>
               <div className="mb-3">
-                <Label className="form-label">Status</Label>
+                <Label className="form-label">Durum</Label>
                 <Input
                   type="select"
                   name="status"
@@ -198,14 +198,15 @@ const CreateEventModal = ({ isOpen, toggle, selectedEvent, onEventAdded, pb })  
             </Col>
             <Col md={6}>
               <div className="mb-3">
-                <Label className="form-label">Customer</Label>
+                <Label className="form-label">Müşteri</Label>
                 <Select
                   name="customer_id"
-                  options={relatedData.customers} 
+                  options={relatedData.customers}
                   className="basic-single"
                   classNamePrefix="select"
                   value={formik.values.customer_id}
                   onChange={(selectedOption) => formik.setFieldValue('customer_id', selectedOption)}
+                  placeholder="Müşteri Seçiniz..."
                 />
               </div>
             </Col>
@@ -213,7 +214,7 @@ const CreateEventModal = ({ isOpen, toggle, selectedEvent, onEventAdded, pb })  
           <Row>
             <Col md={3}>
               <div className="mb-3">
-                <Label className="form-label">Service</Label>
+                <Label className="form-label">Hizmet</Label>
                 <Select
                   name="service_id"
                   options={relatedData.services}
@@ -221,12 +222,13 @@ const CreateEventModal = ({ isOpen, toggle, selectedEvent, onEventAdded, pb })  
                   classNamePrefix="select"
                   value={formik.values.service_id}
                   onChange={(selectedOption) => formik.setFieldValue('service_id', selectedOption)}
+                  placeholder="Hizmet Seçiniz..."
                 />
               </div>
             </Col>
             <Col md={3}>
               <div className="mb-3">
-                <Label className="form-label">Product</Label>
+                <Label className="form-label">Ürün</Label>
                 <Select
                   name="product_id"
                   options={relatedData.products}
@@ -234,12 +236,13 @@ const CreateEventModal = ({ isOpen, toggle, selectedEvent, onEventAdded, pb })  
                   classNamePrefix="select"
                   value={formik.values.product_id}
                   onChange={(selectedOption) => formik.setFieldValue('product_id', selectedOption)}
+                  placeholder="Ürün Seçiniz..."
                 />
               </div>
             </Col>
             <Col md={3}>
               <div className="mb-3">
-                <Label className="form-label">Invoice</Label>
+                <Label className="form-label">Teklif</Label>
                 <Select
                   name="invoice_id"
                   options={relatedData.invoices}
@@ -247,6 +250,7 @@ const CreateEventModal = ({ isOpen, toggle, selectedEvent, onEventAdded, pb })  
                   classNamePrefix="select"
                   value={formik.values.invoice_id}
                   onChange={(selectedOption) => formik.setFieldValue('invoice_id', selectedOption)}
+                  placeholder="Teklif Seçiniz..."
                 />
               </div>
             </Col>
@@ -255,7 +259,7 @@ const CreateEventModal = ({ isOpen, toggle, selectedEvent, onEventAdded, pb })  
             <Col xs={12}>
               <div className="d-flex gap-2 justify-content-end">
                 <Button type="submit" color="success">
-                  Create Event
+                  Etkinlik Oluştur
                 </Button>
               </div>
             </Col>

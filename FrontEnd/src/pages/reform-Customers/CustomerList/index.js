@@ -11,6 +11,7 @@ import {
   Table,
   UncontrolledDropdown,
   UncontrolledAlert,
+  UncontrolledTooltip,
   DropdownToggle,
   DropdownMenu,
   DropdownItem,
@@ -28,12 +29,19 @@ import BreadCrumb from "../../../Components/Common/BreadCrumb";
 import DeleteModal from "../../../Components/Common/DeleteModal";
 import debounce from 'lodash.debounce';
 
+// Helper function for truncating text
+const truncateText = (text, maxLength = 50) => {
+  if (!text) return '';
+  if (text.length <= maxLength) return text;
+  return `${text.substring(0, maxLength)}...`;
+};
+
 const CustomerList = () => {
   document.title = "Customers | Reform Panel";
   const pb = usePocketBase();
   const navigate = useNavigate();
   const [customers, setCustomers] = useState([]);
-  const [personnel, setPersonnel] = useState([]); // Personel listesi için yeni state
+  const [personnel, setPersonnel] = useState([]);
   const [loading, setLoading] = useState(true);
   const [deleteModal, setDeleteModal] = useState(false);
   const [bulkDeleteModal, setBulkDeleteModal] = useState(false);
@@ -41,7 +49,7 @@ const CustomerList = () => {
   const [filters, setFilters] = useState({
     search: "",
     kurumsallik: "",
-    personnel: "", // Personel filtresi için yeni alan
+    personnel: "",
   });
   const [sortField, setSortField] = useState("created");
   const [sortOrder, setSortOrder] = useState("desc");
@@ -50,7 +58,7 @@ const CustomerList = () => {
 
   useEffect(() => {
     fetchCustomers();
-    fetchPersonnel(); // Personel listesini çekmek için yeni fonksiyon
+    fetchPersonnel();
   }, []);
 
   useEffect(() => {
@@ -78,7 +86,6 @@ const CustomerList = () => {
         expand: 'customer_contact',
         filter: filter,
       });
-      console.log("Fetched customers:", resultList.items);
       setCustomers(resultList.items);
       setLoading(false);
     } catch (error) {
@@ -94,7 +101,6 @@ const CustomerList = () => {
       const resultList = await pb.collection('personel').getList(1, 50, {
         sort: 'name',
       });
-      console.log("Fetched personnel:", resultList.items);
       setPersonnel(resultList.items);
     } catch (error) {
       console.error("Error fetching personnel:", error);
@@ -127,7 +133,7 @@ const CustomerList = () => {
 
   const handleEditSelected = () => {
     if (selectedCustomers.length === 1) {
-      navigate(`/reform-customers/detail/${selectedCustomers[0]}`);
+      navigate(`/reform-Customers/detail/${selectedCustomers[0]}`);
     } else if (selectedCustomers.length > 1) {
       setAlert({
         show: true,
@@ -151,23 +157,6 @@ const CustomerList = () => {
     }
   };
 
-
-  const renderBrandDescription = (description) => {
-    return (
-      <div dangerouslySetInnerHTML={{ __html: description }} />
-    );
-  };
-
-  const renderCustomerImage = (customer) => {
-    if (customer.pictures && customer.pictures.length > 0) {
-      const imageUrl = pb.getFileUrl(customer, customer.pictures[0]);
-      return (
-        <img src={imageUrl} alt={customer.name} style={{ width: '50px', height: '50px', objectFit: 'cover' }} />
-      );
-    }
-    return null;
-  };
-
   const handleBulkDelete = async () => {
     try {
       await Promise.all(selectedCustomers.map(id => pb.collection('customers').delete(id)));
@@ -186,10 +175,6 @@ const CustomerList = () => {
       setSortField(field);
       setSortOrder("asc");
     }
-  };
-
-  const handleRowClick = (customerId) => {
-    navigate(`/reform-customers/detail/${customerId}`);
   };
 
   const closeAlert = () => {
@@ -223,7 +208,7 @@ const CustomerList = () => {
                 </div>
                 <div className="mt-3">
                   <Select
-                    value={filters.kurumsallik ? { value: filters.kurumsallik, label: filters.kurumsallik } : null}
+                    value={filters.kurumsallik ? { value: filters.kurumsallik, label: filters.kurumsallik === 'kurumsal' ? 'Kurumsal' : 'Bireysel' } : null}
                     onChange={(selected) => handleFilterChange("kurumsallik", selected ? selected.value : "")}
                     options={[
                       { value: "", label: "Tüm Tipler" },
@@ -279,7 +264,7 @@ const CustomerList = () => {
                         </Button>
                       </>
                     )}
-                    <Link to="/customers/add" className="btn btn-success">
+                    <Link to="/reform-Customers/add" className="btn btn-success">
                       <i className="ri-add-line align-bottom me-1"></i> Müşteri Ekle
                     </Link>
                   </div>
@@ -311,8 +296,7 @@ const CustomerList = () => {
                     </thead>
                     <tbody>
                       {customers.map((customer) => (
-                        <tr key={customer.id} onClick={() => navigate(`/reform-customers/detail/${customer.id}`)} style={{ cursor: 'pointer' }}>
-                          {/* Checkbox column */}
+                        <tr key={customer.id} onClick={() => navigate(`/reform-Customers/detail/${customer.id}`)} style={{ cursor: 'pointer' }}>
                           <th scope="row" onClick={(e) => e.stopPropagation()}>
                             <div className="form-check">
                               <Input
@@ -323,26 +307,37 @@ const CustomerList = () => {
                               />
                             </div>
                           </th>
-                          {/* Table columns */}
                           <td>{customer.name}</td>
-                          <td>{customer.customer_brand_description}</td>
-                          <td>{customer.customer_address}</td>
+                          <td>{truncateText(customer.customer_brand_description, 30)}</td>
+                          <td>
+                            <div id={`address-${customer.id}`}>
+                              {truncateText(customer.customer_address, 50)}
+                            </div>
+                            <UncontrolledTooltip 
+                              target={`address-${customer.id}`}
+                              placement="top"
+                            >
+                              {customer.customer_address}
+                            </UncontrolledTooltip>
+                          </td>
                           <td>{customer.expand?.customer_contact?.map(contact => contact.name).join(", ")}</td>
-                          <td>{customer.kurumsallik}</td>
-                          <td>{new Date(customer.created).toLocaleString()}</td>
-                          <td>{new Date(customer.updated).toLocaleString()}</td>
-
-                          {/* Actions dropdown */}
+                          <td>
+                            <span className={`badge bg-${customer.kurumsallik === 'kurumsal' ? 'success' : 'primary'}`}>
+                              {customer.kurumsallik === 'kurumsal' ? 'Kurumsal' : 'Bireysel'}
+                            </span>
+                          </td>
+                          <td>{new Date(customer.created).toLocaleDateString()}</td>
+                          <td>{new Date(customer.updated).toLocaleDateString()}</td>
                           <td onClick={(e) => e.stopPropagation()}>
                             <UncontrolledDropdown>
                               <DropdownToggle tag="button" className="btn btn-soft-secondary btn-sm">
                                 <i className="ri-more-fill" />
                               </DropdownToggle>
                               <DropdownMenu className="dropdown-menu-end">
-                                <DropdownItem onClick={() => navigate(`/reform-customers/detail/${customer.id}`)}>
+                                <DropdownItem onClick={() => navigate(`/reform-Customers/detail/${customer.id}`)}>
                                   <i className="ri-eye-fill align-bottom me-2 text-muted"></i> Görüntüle
                                 </DropdownItem>
-                                <DropdownItem onClick={() => navigate(`/reform-customers/detail/${customer.id}`)}>
+                                <DropdownItem onClick={() => navigate(`/reform-Customers/detail/${customer.id}`)}>
                                   <i className="ri-pencil-fill align-bottom me-2 text-muted"></i> Düzenle
                                 </DropdownItem>
                                 <DropdownItem divider />

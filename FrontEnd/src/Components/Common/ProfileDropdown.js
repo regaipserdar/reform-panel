@@ -4,7 +4,7 @@ import { Dropdown, DropdownItem, DropdownMenu, DropdownToggle } from 'reactstrap
 import { usePocketBase } from '../../PocketBaseContext'; // PocketBaseContext'inizin yolunu doğru şekilde belirtin
 
 //import images
-import avatar1 from "../../assets/images/users/avatar-1.jpg";
+import avatar1 from "../../assets/images/users/user-dummy.jpg";
 
 // Custom hook to fetch user data
 const useUserData = () => {

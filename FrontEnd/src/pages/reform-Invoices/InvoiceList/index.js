@@ -17,6 +17,7 @@ import {
   Badge
 } from "reactstrap";
 import { Link, useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
 import { usePocketBase } from "../../../PocketBaseContext";
 import BreadCrumb from "../../../Components/Common/BreadCrumb";
 import dayjs from "dayjs";
@@ -37,13 +38,15 @@ const InvoiceList = () => {
   const [versionHistoryModal, setVersionHistoryModal] = useState(false);
   const [selectedInvoice, setSelectedInvoice] = useState(null);
   const [versionHistory, setVersionHistory] = useState([]);
+  const [deleteModal, setDeleteModal] = useState(false);
+  const [invoiceToDelete, setInvoiceToDelete] = useState(null);
 
   // Helper fonksiyonlar
   const renderCustomerInfo = (invoice) => {
     if (!invoice.customerInfo) {
       return "-"; // Müşteri bilgisi yoksa bir tire göster
     }
-  
+
     return (
       <div>
         <Link
@@ -60,7 +63,7 @@ const InvoiceList = () => {
       </div>
     );
   };
-  
+
 
   const formatCurrency = (amount) => {
     if (!amount) return "0,00 ₺";
@@ -70,39 +73,113 @@ const InvoiceList = () => {
     }).format(amount);
   };
 
-// fetchInvoices fonksiyonu
-const fetchInvoices = async () => {
-  try {
-    setLoading(true);
+  // fetchInvoices fonksiyonu
+  const fetchInvoices = async () => {
+    try {
+      setLoading(true);
 
-    // Base PocketBase sorgusu (filter ve sort kaldırıldı)
-    const resultList = await pb.collection("invoices").getList(1, 50);
+      // Base PocketBase sorgusu (filter ve sort kaldırıldı)
+      const resultList = await pb.collection("invoices").getList(1, 50);
 
-    // Faturaları grupla
-    const groupedInvoices = groupByOriginalInvoice(resultList.items || []);
+      // JSON alanlarını parse et
+      const parsedItems = (resultList.items || []).map(item => ({
+        ...item,
+        total_amount: typeof item.total_amount === 'string' ? JSON.parse(item.total_amount) : item.total_amount,
+        products: typeof item.products === 'string' ? JSON.parse(item.products) : item.products,
+        notes: typeof item.notes === 'string' ? JSON.parse(item.notes) : item.notes
+      }));
 
-    // Benzersiz müşteri ID'lerini topla
-    const customerIds = [...new Set(
-      groupedInvoices
-        .filter(invoice => invoice?.customer) // null check ekle
-        .map(invoice => invoice.customer)
-    )];
+      // Faturaları grupla
+      const groupedInvoices = groupByOriginalInvoice(parsedItems);
 
-    // Eğer müşteri ID'leri varsa müşteri verilerini getir
-    if (customerIds.length > 0) {
+      // Benzersiz müşteri ID'lerini topla
+      const customerIds = [...new Set(
+        groupedInvoices
+          .filter(invoice => invoice?.customer) // null check ekle
+          .map(invoice => invoice.customer)
+      )];
+
+      // Eğer müşteri ID'leri varsa müşteri verilerini getir
+      if (customerIds.length > 0) {
+        try {
+          const customersData = await Promise.all(
+            customerIds.map(id =>
+              pb.collection("customers")
+                .getOne(id)
+                .catch(err => {
+                  console.warn(`Customer fetch error for ID ${id}:`, err);
+                  return null;
+                })
+            )
+          );
+
+          // Müşteri verilerini map'le
+          const customerMap = customersData.reduce((acc, customer) => {
+            if (customer) {
+              acc[customer.id] = customer;
+            }
+            return acc;
+          }, {});
+
+          // Faturaları müşteri bilgileriyle birleştir
+          const invoicesWithCustomers = groupedInvoices.map(invoice => ({
+            ...invoice,
+            customerInfo: invoice.customer ? customerMap[invoice.customer] : null
+          }));
+
+          setInvoices(invoicesWithCustomers);
+        } catch (error) {
+          console.error("Error fetching customer data:", error);
+          setInvoices(groupedInvoices);
+        }
+      } else {
+        setInvoices(groupedInvoices);
+      }
+    } catch (error) {
+      console.error("Error fetching invoices:", error);
+      setInvoices([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // fetchVersionHistory fonksiyonu
+  const fetchVersionHistory = async (originalId) => {
+    try {
+      if (!originalId) {
+        console.warn('No originalId provided for version history');
+        return [];
+      }
+
+      // Filter ve sort kaldırıldı
+      const result = await pb.collection("invoices").getList(1, 100);
+
+      if (!result?.items?.length) {
+        return [];
+      }
+
+      const customerIds = [...new Set(
+        result.items
+          .filter(version => version?.customer)
+          .map(version => version.customer)
+      )];
+
+      if (customerIds.length === 0) {
+        return result.items;
+      }
+
       try {
         const customersData = await Promise.all(
-          customerIds.map(id => 
+          customerIds.map(id =>
             pb.collection("customers")
               .getOne(id)
               .catch(err => {
-                console.warn(`Customer fetch error for ID ${id}:`, err);
+                console.warn(`Customer fetch error in version history for ID ${id}:`, err);
                 return null;
               })
           )
         );
 
-        // Müşteri verilerini map'le
         const customerMap = customersData.reduce((acc, customer) => {
           if (customer) {
             acc[customer.id] = customer;
@@ -110,91 +187,25 @@ const fetchInvoices = async () => {
           return acc;
         }, {});
 
-        // Faturaları müşteri bilgileriyle birleştir
-        const invoicesWithCustomers = groupedInvoices.map(invoice => ({
-          ...invoice,
-          customerInfo: invoice.customer ? customerMap[invoice.customer] : null
+        return result.items.map(version => ({
+          ...version,
+          customerInfo: version.customer ? customerMap[version.customer] : null
         }));
-
-        setInvoices(invoicesWithCustomers);
       } catch (error) {
-        console.error("Error fetching customer data:", error);
-        setInvoices(groupedInvoices);
+        console.error("Error fetching customers for version history:", error);
+        return result.items;
       }
-    } else {
-      setInvoices(groupedInvoices);
-    }
-  } catch (error) {
-    console.error("Error fetching invoices:", error);
-    setInvoices([]);
-  } finally {
-    setLoading(false);
-  }
-};
-
-// fetchVersionHistory fonksiyonu
-const fetchVersionHistory = async (originalId) => {
-  try {
-    if (!originalId) {
-      console.warn('No originalId provided for version history');
-      return [];
-    }
-
-    // Filter ve sort kaldırıldı
-    const result = await pb.collection("invoices").getList(1, 100);
-
-    if (!result?.items?.length) {
-      return [];
-    }
-
-    const customerIds = [...new Set(
-      result.items
-        .filter(version => version?.customer)
-        .map(version => version.customer)
-    )];
-
-    if (customerIds.length === 0) {
-      return result.items;
-    }
-
-    try {
-      const customersData = await Promise.all(
-        customerIds.map(id => 
-          pb.collection("customers")
-            .getOne(id)
-            .catch(err => {
-              console.warn(`Customer fetch error in version history for ID ${id}:`, err);
-              return null;
-            })
-        )
-      );
-
-      const customerMap = customersData.reduce((acc, customer) => {
-        if (customer) {
-          acc[customer.id] = customer;
-        }
-        return acc;
-      }, {});
-
-      return result.items.map(version => ({
-        ...version,
-        customerInfo: version.customer ? customerMap[version.customer] : null
-      }));
     } catch (error) {
-      console.error("Error fetching customers for version history:", error);
-      return result.items;
+      console.error("Error fetching version history:", error);
+      return [];
     }
-  } catch (error) {
-    console.error("Error fetching version history:", error);
-    return [];
-  }
-};
+  };
 
 
   // Gruplandırma fonksiyonu
   const groupByOriginalInvoice = (items) => {
     const groups = {};
-    
+
     items.forEach(invoice => {
       const key = invoice.original_invoice || invoice.id;
       if (!groups[key]) {
@@ -210,6 +221,26 @@ const fetchVersionHistory = async (originalId) => {
         return new Date(b.created) - new Date(a.created);
       })[0];
     });
+  };
+
+  const handleDelete = (invoice) => {
+    setInvoiceToDelete(invoice);
+    setDeleteModal(true);
+  };
+
+  const confirmDelete = async () => {
+    if (invoiceToDelete) {
+      try {
+        await pb.collection("invoices").delete(invoiceToDelete.id);
+        toast.success("Teklif başarıyla silindi");
+        setDeleteModal(false);
+        setInvoiceToDelete(null);
+        fetchInvoices();
+      } catch (error) {
+        console.error("Error deleting invoice:", error);
+        toast.error("Teklif silinirken bir hata oluştu");
+      }
+    }
   };
 
 
@@ -268,7 +299,7 @@ const fetchVersionHistory = async (originalId) => {
                       style={{ width: "300px" }}
                     />
                   </div>
-                  <Link to="/invoices/add" className="btn btn-success">
+                  <Link to="/reform-invoices/detail" className="btn btn-success">
                     <i className="ri-add-line align-bottom me-1"></i> Yeni Teklif
                   </Link>
                 </div>
@@ -306,7 +337,11 @@ const fetchVersionHistory = async (originalId) => {
                       </thead>
                       <tbody>
                         {invoices.map((invoice) => (
-                          <tr key={invoice.id}>
+                          <tr
+                            key={invoice.id}
+                            onClick={() => navigate(`/reform-invoices/view/${invoice.id}`)}
+                            style={{ cursor: 'pointer' }}
+                          >
                             <td>{invoice.invoice_number}</td>
                             <td>{invoice.title}</td>
                             <td>{renderCustomerInfo(invoice)}</td>
@@ -322,14 +357,17 @@ const fetchVersionHistory = async (originalId) => {
                                 color="info"
                                 className="cursor-pointer"
                                 style={{ cursor: 'pointer' }}
-                                onClick={() => handleVersionHistoryClick(invoice)}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleVersionHistoryClick(invoice);
+                                }}
                               >
                                 v{invoice.version || 1}
                               </Badge>
                             </td>
                             <td>{formatDate(invoice.due_date)}</td>
                             <td>
-                              <UncontrolledDropdown>
+                              <UncontrolledDropdown onClick={(e) => e.stopPropagation()}>
                                 <DropdownToggle
                                   tag="button"
                                   className="btn btn-soft-secondary btn-sm"
@@ -344,10 +382,18 @@ const fetchVersionHistory = async (originalId) => {
                                     Görüntüle
                                   </DropdownItem>
                                   <DropdownItem
-                                    onClick={() => navigate(`/reform-invoices/view/${invoice.id}`)}
+                                    onClick={() => navigate(`/reform-invoices/detail/${invoice.id}`)}
                                   >
                                     <i className="ri-pencil-fill align-bottom me-2 text-muted"></i>
                                     Düzenle
+                                  </DropdownItem>
+                                  <DropdownItem divider />
+                                  <DropdownItem
+                                    className="text-danger"
+                                    onClick={() => handleDelete(invoice)}
+                                  >
+                                    <i className="ri-delete-bin-fill align-bottom me-2"></i>
+                                    Sil
                                   </DropdownItem>
                                 </DropdownMenu>
                               </UncontrolledDropdown>
@@ -417,6 +463,40 @@ const fetchVersionHistory = async (originalId) => {
                 ))}
               </tbody>
             </Table>
+          </ModalBody>
+        </Modal>
+
+        {/* Delete Confirmation Modal */}
+        <Modal
+          isOpen={deleteModal}
+          toggle={() => setDeleteModal(false)}
+          centered
+        >
+          <ModalHeader toggle={() => setDeleteModal(false)}>
+            Teklifi Sil
+          </ModalHeader>
+          <ModalBody className="text-center p-5">
+            <div className="text-danger mb-4">
+              <i className="ri-delete-bin-line display-4"></i>
+            </div>
+            <h4>Emin misiniz?</h4>
+            <p className="text-muted">
+              Bu teklifi silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.
+            </p>
+            <div className="hstack gap-2 justify-content-center mt-4">
+              <button
+                className="btn btn-light"
+                onClick={() => setDeleteModal(false)}
+              >
+                Vazgeç
+              </button>
+              <button
+                className="btn btn-danger"
+                onClick={confirmDelete}
+              >
+                Evet, Sil
+              </button>
+            </div>
           </ModalBody>
         </Modal>
       </Container>
