@@ -1,11 +1,4 @@
-#Reform Panel
-
-
-Developer username for frontend 
-pasword : TEStreformyangin.com
-test : test.test
-
-
+# Product collections
 
 1. products Collection
 Name: products
