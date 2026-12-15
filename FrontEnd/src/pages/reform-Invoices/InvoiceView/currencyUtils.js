@@ -125,7 +125,7 @@ export const fetchExchangeRates = async (pb) => {
         });
 
         if (!result.items.length) {
-            throw new Error('No active exchange rates found');
+            throw new Error('Güncel kur bulunamadı.');
         }
 
         const rates = result.items[0];
@@ -140,7 +140,7 @@ export const fetchExchangeRates = async (pb) => {
                     kod: 'USD',
                     birim: 1,
                     isim: 'ABD DOLARI',
-                    currencyName: 'US DOLLAR',
+                    currencyName: 'ABD Doları',
                     forexBuying: parseFloat(rates.usdBuying),
                     forexSelling: parseFloat(rates.usdSelling)
                 },
@@ -156,7 +156,7 @@ export const fetchExchangeRates = async (pb) => {
                     kod: 'GBP',
                     birim: 1,
                     isim: 'İNGİLİZ STERLİNİ',
-                    currencyName: 'POUND STERLING',
+                    currencyName: 'İngiliz Sterlini',
                     forexBuying: parseFloat(rates.gbpBuying),
                     forexSelling: parseFloat(rates.gbpSelling)
                 }

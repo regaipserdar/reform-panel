@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Container, Row, Col, Card, CardBody, Form, Input, Label, Button, Alert } from 'reactstrap';
+import { Link } from 'react-router-dom';
 import { usePocketBase } from '../../PocketBaseContext';
 
 const ProfilePage = () => {
+    document.title = "Profilim | Reform Panel";
     const pb = usePocketBase();
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -110,6 +112,7 @@ const ProfilePage = () => {
                         <Card>
                             <CardBody>
                                 <div className="mb-4">
+                                    {user?.role === 'admin' && <Link className="btn btn-soft-primary float-end ms-2" to="/reform-users">Kullanıcıları yönet</Link>}
                                     <h4 className="card-title mb-0">Profil Bilgilerim</h4>
                                     <div className="text-muted">Hesap bilgilerinizi buradan güncelleyebilirsiniz</div>
                                 </div>
@@ -255,21 +258,21 @@ const ProfilePage = () => {
                                     <Row>
                                         <Col md={6}>
                                             <div className="mb-3">
-                                                <Label className="form-label text-muted">Kullanıcı ID</Label>
+                                                <Label className="form-label text-muted">Kullanıcı kimliği</Label>
                                                 <div className="fw-medium">{user.id}</div>
                                             </div>
                                         </Col>
                                         <Col md={6}>
                                             <div className="mb-3">
                                                 <Label className="form-label text-muted">Rol</Label>
-                                                <div className="fw-medium">{user.role}</div>
+                                                <div className="fw-medium">{user.role === 'admin' ? 'Yönetici' : 'İzleyici'}</div>
                                             </div>
                                         </Col>
                                         <Col md={6}>
                                             <div className="mb-3">
                                                 <Label className="form-label text-muted">Hesap Oluşturma</Label>
                                                 <div className="fw-medium">
-                                                    {new Date(user.created).toLocaleString('tr-TR')}
+                                                    {user.created ? new Date(user.created).toLocaleString('tr-TR') : '—'}
                                                 </div>
                                             </div>
                                         </Col>
@@ -277,7 +280,7 @@ const ProfilePage = () => {
                                             <div className="mb-3">
                                                 <Label className="form-label text-muted">Son Güncelleme</Label>
                                                 <div className="fw-medium">
-                                                    {new Date(user.updated).toLocaleString('tr-TR')}
+                                                    {user.updated ? new Date(user.updated).toLocaleString('tr-TR') : '—'}
                                                 </div>
                                             </div>
                                         </Col>

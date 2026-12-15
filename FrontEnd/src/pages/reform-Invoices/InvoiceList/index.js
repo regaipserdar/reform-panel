@@ -446,7 +446,7 @@ const InvoiceList = () => {
                     </td>
                     <td>{version.version_note || "-"}</td>
                     <td>
-                      {new Date(version.created).toLocaleDateString("tr-TR")}
+                      {version.created ? new Date(version.created).toLocaleDateString("tr-TR") : "—"}
                     </td>
                     <td>
                       <button

@@ -28,7 +28,7 @@ import VersionModal from './VersiyonModal';
 import SaveHandler from './SaveHandler';
 
 const InvoiceDetail = () => {
-    document.title = "Teklif Olustur | Reform Panel";
+    document.title = "Teklif Oluştur | Reform Panel";
     const { id } = useParams();
     const navigate = useNavigate();
     const pb = usePocketBase();
@@ -69,23 +69,47 @@ const InvoiceDetail = () => {
         { value: 'İptal Edildi', label: 'İptal Edildi' }
     ];
 
+    const [invoiceError, setInvoiceError] = useState('');
+    const [attempt, setAttempt] = useState(0);
+    const [ratesWarning, setRatesWarning] = useState('');
+    const [ratesAttempt,setRatesAttempt] = useState(0);
+
     useEffect(() => {
+        let active = true;
+        setIsUpdatingRates(true);
+        async function loadRates() {
+            try {
+                const rates = await updateExchangeRates(pb);
+                if (active) {
+                    setExchangeRates(rates);
+                    setRatesWarning('');
+                }
+            } catch {
+                const saved = await fetchExchangeRates(pb).catch(() => null);
+                if (!active) return;
+                setExchangeRates(saved);
+                setRatesWarning(saved
+                  ? 'Güncel kurlara ulaşılamadı. ' + saved.turkishDate + ' tarihli kayıtlı kurlar gösteriliyor. Kaydetmeden önce kurları yenileyin.'
+                  : 'Döviz kurları yüklenemedi. Kur hesaplaması ve kayıt için tekrar deneyin.');
+            } finally {
+                if (active) setIsUpdatingRates(false);
+            }
+        }
+        loadRates();
+        return () => {active=false;};
+    }, [pb, ratesAttempt]);
+
+    // A TCMB outage must not prevent the invoice and its customer from loading.
+    useEffect(() => {
+        let active = true;
         const setupInitialData = async () => {
             try {
-                setIsUpdatingRates(true);
-                await updateExchangeRates(pb);
-                const rates = await fetchExchangeRates(pb);
-                setExchangeRates(rates);
-                setRateUpdateStatus({
-                    type: 'success',
-                    message: 'Kurlar başarıyla yüklendi'
-                });
-
                 if (id) {
                     const record = await pb.collection('invoices').getOne(id, {
                         expand: 'customer,selected_contacts'
                     });
 
+                    if (!active) return;
                     setCurrentInvoice(record);
                     setTitle(record.title || '');
                     setStatus(record.status || 'Taslak');
@@ -117,21 +141,16 @@ const InvoiceDetail = () => {
                     }
 
                     const history = await getVersionHistory(pb, record.original_invoice || record.id);
-                    setVersionHistory(history);
+                    if (active) setVersionHistory(history);
                 }
             } catch (error) {
-                console.error('Initial data loading error:', error);
-                setRateUpdateStatus({
-                    type: 'error',
-                    message: 'Veri yüklenirken hata oluştu: ' + error.message
-                });
-            } finally {
-                setIsUpdatingRates(false);
+                if (active) setInvoiceError(error.message);
             }
         };
-
+        setInvoiceError('');
         setupInitialData();
-    }, [id, pb]);
+        return () => {active=false;};
+    }, [id, pb, attempt]);
 
     // Versiyon kontrolü için status değişiklik izleyicisi
     useEffect(() => {
@@ -188,40 +207,7 @@ const InvoiceDetail = () => {
         }
     };
 
-    const handleManualRateUpdate = async () => {
-        setIsUpdatingRates(true);
-        try {
-            await updateExchangeRates(pb);
-            const rates = await fetchExchangeRates(pb);
-            setExchangeRates(rates);
-            setRateUpdateStatus({
-                type: 'success',
-                message: 'Kurlar başarıyla güncellendi'
-            });
-        } catch (error) {
-            setRateUpdateStatus({
-                type: 'error',
-                message: 'Kur güncellenirken hata oluştu: ' + error.message
-            });
-        } finally {
-            setIsUpdatingRates(false);
-        }
-    };
-
-    // Totals hesaplamasını güncelleyelim
-    // useEffect(() => {
-    //     if (exchangeRates && selectedProducts?.length) {
-    //         // Sadece products veya exchangeRates değiştiğinde hesapla
-    //         const newTotals = calculateTotals(selectedProducts, exchangeRates);
-    //         console.log('Effect totals calculated:', {
-    //             totals: newTotals,
-    //             displayCurrency,
-    //             productsCount: selectedProducts.length
-    //         });
-    //         setTotals(newTotals);
-    //     }
-    // }, [selectedProducts, exchangeRates]); // displayCurrency'yi dependency'den çıkaralım
-
+    const handleManualRateUpdate = () => setRatesAttempt(n => n+1);
 
     const handleCustomerSelect = (customer) => {
         setCustomerInfo(customer);
@@ -421,6 +407,12 @@ const InvoiceDetail = () => {
                     versionNote={versionNote}
                     setVersionNote={setVersionNote}
                 />
+                {invoiceError && <Alert color="danger">Teklif yüklenemedi. {invoiceError}
+                    <button className="btn btn-link" onClick={()=>setAttempt(n=>n+1)}>Tekrar dene</button>
+                </Alert>}
+                {ratesWarning && <Alert color="warning">{ratesWarning}
+                    <button className="btn btn-link" disabled={isUpdatingRates} onClick={handleManualRateUpdate}>Kurları yenile</button>
+                </Alert>}
                 {rateUpdateStatus && (
                     <Alert
                         color={rateUpdateStatus.type === 'success' ? 'success' : 'danger'}
@@ -459,8 +451,8 @@ const InvoiceDetail = () => {
                                                     <strong>Reform Yangın ve Yapı Teknolojileri Ltd. Şti.</strong>
                                                 </h5>
                                                 <p><strong>Vergi Dairesi/No:</strong> Büyükçekmece - 734 212 2268</p>
-                                                <p><strong>Email:</strong> info@reformyangin.com</p>
-                                                <p><strong>Website:</strong> www.reformyangin.com</p>
+                                                <p><strong>E-posta:</strong> info@reformyangin.com</p>
+                                                <p><strong>İnternet sitesi:</strong> www.reformyangin.com</p>
                                                 <p><strong>Tel:</strong> 0850 888 19 81</p>
                                             </div>
                                         </Col>
@@ -505,14 +497,14 @@ const InvoiceDetail = () => {
                                 </CardBody>
 
                                 <CardBody className="p-4 border-top border-top-dashed">
-                                    <GetProducts
+                                    {exchangeRates ? <GetProducts
                                         pb={pb}
                                         onProductsSelect={handleProductsSelect}
                                         exchangeRates={exchangeRates}
                                         onCurrencyChange={handleDisplayCurrencyChange}
                                         initialCurrency={displayCurrency}
                                         initialProducts={selectedProducts}
-                                    />
+                                    /> : <p role="status">{isUpdatingRates ? "Kurlar yükleniyor…" : "Ürün hesaplaması için kurları yenileyin."}</p>}
                                 </CardBody>
 
                                 <CardBody className="p-4 border-top border-top-dashed">
@@ -532,7 +524,7 @@ const InvoiceDetail = () => {
                                                 {exchangeRates && (<small className="text-muted d-block mt-1">
                                                     {exchangeRates && (
                                                         <small className="text-muted ms-2">
-                                                            (Teklif Tarihi: {exchangeRates?.turkishDate || '-'} | Kur Tarihi: {exchangeRates?.date || '-'} | Bülten: {exchangeRates?.bulletinNo || '-'})
+                                                            (Kur tarihi: {exchangeRates?.turkishDate || '-'} | Bülten: {exchangeRates?.bulletinNo || '-'})
                                                         </small>
                                                     )}
                                                     <p>Son güncelleme: {new Date().toLocaleTimeString('tr-TR')}</p>
@@ -609,6 +601,8 @@ const InvoiceDetail = () => {
                                         </button>
 
                                         <SaveHandler
+                                            currentRates={exchangeRates}
+                                            blocked={!exchangeRates || isUpdatingRates || !!ratesWarning || !!invoiceError || (id && !currentInvoice)}
                                             pb={pb}
                                             title={title}
                                             customerInfo={customerInfo}
@@ -650,7 +644,7 @@ const InvoiceDetail = () => {
                                             className="btn btn-success"
                                         >
                                             <i className="ri-send-plane-fill align-bottom me-1"></i>
-                                            Email Gönder
+                                            E-posta gönder
                                         </button>
                                     </div>
                                 </CardBody>

@@ -6,7 +6,7 @@ export const generatePDF = async (data = {}) => {
     try {
         const invoiceForm = document.getElementById('invoice_form');
         if (!invoiceForm) {
-            throw new Error('Form content not found');
+            throw new Error('Form içeriği bulunamadı.');
         }
 
         const opt = {

@@ -14,7 +14,7 @@ const Footer = () => {
                         </Col>
                         <Col sm={6}>
                             <div className="text-sm-end d-none d-sm-block">
-                                Design & Develop by rooter | Version: {version}
+                                Tasarım ve geliştirme · rooter · Sürüm {version}
                             </div>
                         </Col>
                     </Row>

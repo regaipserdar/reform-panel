@@ -1,114 +1,61 @@
-import React, { useEffect, useState, useCallback } from "react";
-import Flatpickr from "react-flatpickr";
-import { Link } from "react-router-dom";
-import { usePocketBase } from "../../PocketBaseContext";
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { usePocketBase } from '../../PocketBaseContext';
 
-const ReformUpcomingEvents = () => {
+const key = date => date.toLocaleDateString('sv-SE');
+const fmt = (date,options) => date.toLocaleDateString('tr-TR',options);
+
+export default function ReformUpcomingEvents({attempt,refresh}) {
   const pb = usePocketBase();
-  const [upcomingEvents, setUpcomingEvents] = useState([]);
-
-  const fetchUpcomingEvents = useCallback(async () => {
-    try {
-      const now = new Date().toISOString();
-      const records = await pb.collection("events").getFullList({
-        filter: `start_date >= "${now}"`,
-        sort: "start_date",
-        limit: 10,
-      });
-
-      const formattedEvents = records.map((record) => ({
-        id: record.id,
-        title: record.title,
-        start: new Date(record.start_date),
-        end: record.end_date ? new Date(record.end_date) : null,
-        description: record.description || "No description available",
-        location: record.location || "No location",
-      }));
-
-      setUpcomingEvents(formattedEvents);
-    } catch (error) {
-      console.error("Error fetching upcoming events:", error);
-    }
-  }, [pb]);
-
-  useEffect(() => {
-    fetchUpcomingEvents();
-  }, [fetchUpcomingEvents]);
-
-  const formatTime = (date) => {
-    const timeStr = new Date(date).toLocaleTimeString("en-US", {
-      hour: "numeric",
-      minute: "2-digit",
-      hour12: true,
-    });
-    const [time, period] = timeStr.split(' ');
-    return (
-      <>
-        {time} <span className="text-uppercase">{period}</span>
-      </>
-    );
-  };
-
-  return (
-    <div className="card">
-      <div className="card-header border-0">
-        <h4 className="card-title mb-0">Yaklaşan Etkinlikler</h4>
-      </div>
-      <div className="card-body pt-0">
-        <div className="upcoming-scheduled">
-          <Flatpickr
-            className="form-control"
-            options={{
-              dateFormat: "d M, Y",
-              inline: true,
-              monthSelectorType: "dropdown"
-            }}
-          />
-        </div>
-
-        <h6 className="text-uppercase fw-semibold mt-4 mb-3 text-muted">Etkinlikler:</h6>
-        {upcomingEvents.length > 0 ? (
-          upcomingEvents.map((event) => (
-            <div className="mini-stats-wid d-flex align-items-center mt-3" key={event.id}>
-              <div className="flex-shrink-0 avatar-sm">
-                <span className="mini-stat-icon avatar-title rounded-circle text-success bg-success-subtle fs-4">
-                  {String(new Date(event.start).getDate()).padStart(2, '0')}
-                </span>
-              </div>
-              <div className="flex-grow-1 ms-3">
-                <h6 className="mb-1">{event.title}</h6>
-                <p className="text-muted mb-0">{event.location}</p>
-              </div>
-              <div className="flex-shrink-0">
-                <p className="text-muted mb-0">
-                  {formatTime(event.start)}
-                </p>
-              </div>
-            </div>
-          ))
-        ) : (
-          <div className="mini-stats-wid d-flex align-items-center mt-3">
-            <div className="flex-shrink-0 avatar-sm">
-              <span className="mini-stat-icon avatar-title rounded-circle text-success bg-success-subtle fs-4">
-                <i className="ri-calendar-event-line"></i>
-              </span>
-            </div>
-            <div className="flex-grow-1 ms-3">
-              <h6 className="mb-1">Etkinlik Bulunamadı</h6>
-              <p className="text-muted mb-0">Yaklaşan etkinlik bulunmuyor</p>
-            </div>
-          </div>
-        )}
-
-        <div className="mt-3 text-center">
-          <Link to="/reform-calendar" className="text-muted text-decoration-underline">
-            Tüm Etkinlikleri Görüntüle
-          </Link>
-        </div>
-
-      </div>
+  const today=new Date();
+  const [month,setMonth]=useState(()=>new Date(today.getFullYear(),today.getMonth(),1));
+  const [selected,setSelected]=useState(null);
+  const [events,setEvents]=useState([]);
+  const [failed,setFailed]=useState(false);
+  useEffect(()=>{
+    let active=true;
+    setFailed(false);
+    pb.collection('events').getFullList({sort:'start_date'}).then(rows=>{
+      if(active) setEvents(rows.map(row=>({...row, start:new Date(row.start_date)})));
+    }).catch(()=>{if(active)setFailed(true);});
+    return ()=>{active=false;};
+  },[pb,attempt]);
+  const year=month.getFullYear(), index=month.getMonth();
+  const offset=(month.getDay()+6)%7;
+  const length=new Date(year,index+1,0).getDate();
+  const marked=new Set(events.map(e=>key(e.start)));
+  const upcoming=events.filter(e=>selected ? key(e.start)===key(selected) :
+    (year===today.getFullYear() && index===today.getMonth() ? new Date(e.end_date || e.start)>=today :
+      e.start.getFullYear()===year && e.start.getMonth()===index)).slice(0,4);
+  function shift(step){ setSelected(null);setMonth(new Date(year,index+step,1)); }
+  return <section className="panel-agenda card">
+    <div className="agenda-heading">
+      <h2>{fmt(month,{month:'long',year:'numeric'})}</h2>
+      <button onClick={()=>shift(-1)} aria-label="Önceki ay"><i className="ri-arrow-left-s-line" /></button>
+      <button onClick={()=>shift(1)} aria-label="Sonraki ay"><i className="ri-arrow-right-s-line" /></button>
     </div>
-  );
-};
-
-export default ReformUpcomingEvents;  
+    <div className="month-grid">
+      {['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'].map(day=><span key={day}>{day}</span>)}
+      {Array.from({length:offset},(_,i)=><span key={i}/>)}
+      {Array.from({length},(_,i)=>{
+        const date=new Date(year,index,i+1);
+        const pressed=selected && key(selected)===key(date);
+        return <button key={key(date)} aria-label={fmt(date,{dateStyle:'long'})}
+          aria-pressed={!!pressed} aria-current={key(date)===key(today)?'date':undefined}
+          className={marked.has(key(date))?'marked':''} onClick={()=>setSelected(pressed?null:date)}>{i+1}</button>;
+      })}
+    </div>
+    <div className="agenda-events">
+      <h3>{selected ? fmt(selected,{day:'numeric',month:'long'})+' etkinlikleri' :
+        index===today.getMonth() && year===today.getFullYear() ? 'Yaklaşan etkinlikler' : 'Bu ayki etkinlikler'}</h3>
+      {failed ? <p>Etkinlikler yüklenemedi. <button className="btn btn-link" onClick={refresh}>Tekrar dene</button></p> : !upcoming.length ? <p>Planlanan etkinlik yok.</p> :
+        upcoming.map(event=><Link className="agenda-item" to="/reform-calendar" key={event.id}>
+          <time><b>{event.start.getDate()}</b>{fmt(event.start,{month:'short'})}</time>
+          <div><strong>{event.title}</strong>
+            <small>{event.start.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})}{event.location && ' · '+event.location}</small>
+          </div>
+        </Link>)}
+    </div>
+    <Link className="agenda-link" to="/reform-calendar">Takvimi aç <i className="ri-arrow-right-line" /></Link>
+  </section>;
+}

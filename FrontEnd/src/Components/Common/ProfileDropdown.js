@@ -50,10 +50,10 @@ const ProfileDropdown = () => {
                     <span className="d-flex align-items-center">
                         <img className="rounded-circle header-profile-user" 
                              src={userData.avatar ? `${pb.baseUrl}/api/files/${userData.collectionId}/${userData.id}/${userData.avatar}` : avatar1}
-                             alt="Header Avatar" />
+                             alt="Profil fotoğrafı" />
                         <span className="text-start ms-xl-2">
                             <span className="d-none d-xl-inline-block ms-1 fw-medium user-name-text">{userData.name}</span>
-                            <span className="d-none d-xl-block ms-1 fs-12 text-muted user-name-sub-text">{userData.role || "Üye"}</span>
+                            <span className="d-none d-xl-block ms-1 fs-12 text-muted user-name-sub-text">{userData.role === 'admin' ? 'Yönetici' : 'İzleyici'}</span>
                         </span>
                     </span>
                 </DropdownToggle>
@@ -62,7 +62,7 @@ const ProfileDropdown = () => {
                     <DropdownItem className='p-0'>
                         <Link to="/reform-calendar" className="dropdown-item">
                             <i className="mdi mdi-calendar-check-outline text-muted fs-16 align-middle me-1"></i>
-                            <span className="align-middle">Görev Tahtası</span>
+                            <span className="align-middle">Takvim</span>
                         </Link>
                     </DropdownItem>
                     <div className="dropdown-divider"></div>

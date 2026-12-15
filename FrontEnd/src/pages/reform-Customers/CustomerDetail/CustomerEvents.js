@@ -60,7 +60,7 @@ const CustomerEvents = ({ pb, customerId }) => {
   });
 
   if (loading) {
-    return <div className="text-center p-3">Loading...</div>;
+    return <div className="text-center p-3">Yükleniyor…</div>;
   }
 
   return (
@@ -110,7 +110,7 @@ const CustomerEvents = ({ pb, customerId }) => {
                       {event.event_type[0]}
                     </Badge>
                     <small className="text-muted">
-                      {new Date(event.start_date).toLocaleDateString()} - {new Date(event.end_date).toLocaleDateString()}
+                      {new Date(event.start_date).toLocaleDateString('tr-TR')} - {new Date(event.end_date).toLocaleDateString('tr-TR')}
                     </small>
                     <Badge 
                       color="secondary"

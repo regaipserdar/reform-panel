@@ -6,7 +6,7 @@ import {
   UncontrolledAlert, Progress, UncontrolledDropdown, DropdownToggle,
   DropdownMenu, DropdownItem
 } from "reactstrap";
-import Select from "react-select";
+import Select from '../../../Components/Common/TurkishSelect';
 import { useFormik } from "formik";
 import * as Yup from "yup";
 import CountUp from "react-countup";
@@ -162,7 +162,7 @@ const CustomerDetails = () => {
         setAlert({
           show: true,
           color: "success",
-          message: "Files uploaded successfully"
+          message: "Dosyalar yüklendi."
         });
       }
     } catch (error) {
@@ -170,7 +170,7 @@ const CustomerDetails = () => {
       setAlert({
         show: true,
         color: "danger",
-        message: "Error during file upload: " + error.message
+        message: "Dosya yüklenemedi. " + error.message
       });
     }
   };
@@ -320,7 +320,7 @@ const CustomerDetails = () => {
               <div className="flex-grow-1 ms-2">
                 <h6 className="mb-1">{file}</h6>
                 <small className="text-muted">
-                  Yüklenme Tarihi: {new Date().toLocaleDateString()}
+                  Yüklenme Tarihi: {new Date().toLocaleDateString('tr-TR')}
                 </small>
               </div>
               {isEditing && (
@@ -438,7 +438,7 @@ const CustomerDetails = () => {
                   <Col xs={6} sm={3}>
                     <div className="p-3 border border-dashed border-start-0 border-end-0">
                       <h5 className="mb-1">
-                        {stats.lastActivity ? new Date(stats.lastActivity).toLocaleDateString() : '-'}
+                        {stats.lastActivity ? new Date(stats.lastActivity).toLocaleDateString('tr-TR') : '-'}
                       </h5>
                       <p className="text-muted mb-0">Son Aktivite</p>
                     </div>

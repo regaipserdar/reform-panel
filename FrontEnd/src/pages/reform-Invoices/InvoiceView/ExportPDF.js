@@ -7,12 +7,12 @@ export const generatePDF = async (data = {}) => {
         
         // Validate input
         if (!data.invoiceNo) {
-            throw new Error('Invoice number is required');
+            throw new Error('Teklif numarası gerekli.');
         }
 
         const invoiceForm = document.getElementById('invoice_form');
         if (!invoiceForm) {
-            throw new Error('Form content not found');
+            throw new Error('Form içeriği bulunamadı.');
         }
 
         // Prepare configuration

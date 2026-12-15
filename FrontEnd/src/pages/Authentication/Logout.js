@@ -1,26 +1,16 @@
-// Removed logoutUser import
+import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { usePocketBase } from '../../PocketBaseContext';
 
-const Logout = () => {
-  // const dispatch = useDispatch(); // Not used if we remove logoutUser
-  const pb = useContext(PocketBaseContext);
-
+export default function Logout() {
+  const pb = usePocketBase();
+  const navigate = useNavigate();
+  const [error, setError] = useState(false);
   useEffect(() => {
-    const performLogout = async () => {
-      try {
-        if (pb.authStore.isValid) {
-          await pb.authStore.clear();
-        }
-        sessionStorage.removeItem("authUser"); // Clean up legacy auth item if present
-        // dispatch(logoutUser()); // Removed dispatch
-      } catch (error) {
-        console.error("Çıkış sırasında bir hata oluştu:", error);
-      }
-    };
-
-    performLogout();
-  }, [pb]);
-
-  return <Navigate to="/login" />;
-};
-
-export default Logout;
+    pb.authStore.clear().then(() => {
+      sessionStorage.removeItem('authUser');
+      navigate('/login', {replace:true});
+    }).catch(() => setError(true));
+  }, [pb, navigate]);
+  return <p role="status">{error ? 'Çıkış yapılamadı. Sayfayı yenileyin.' : 'Çıkış yapılıyor…'}</p>;
+}

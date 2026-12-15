@@ -8,7 +8,7 @@ import {
   ListGroupItem,
   Alert
 } from 'reactstrap';
-import Select from 'react-select';
+import Select from '../../../Components/Common/TurkishSelect';
 
 const CustomerPersonnel = ({ pb, customerId, isEditing }) => {
   const [personnel, setPersonnel] = useState([]);
@@ -81,7 +81,7 @@ const CustomerPersonnel = ({ pb, customerId, isEditing }) => {
 
   const selectedPersonnel = personnel.filter(p => selectedIds.includes(p.id));
 
-  if (loading) return <div>Loading...</div>;
+  if (loading) return <div>Yükleniyor…</div>;
 
   return (
     <Card>

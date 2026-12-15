@@ -27,3 +27,10 @@ BackEnd/pb_data/storage/*
 
 # Ignore logs
 BackEnd/pb_data/logs.db
+
+# Local Cloudflare state, builds and credentials
+.wrangler/
+.dev.vars*
+.env*
+FrontEnd/build/
+worker-configuration.d.ts

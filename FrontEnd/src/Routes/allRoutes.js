@@ -21,7 +21,17 @@ import ReformCustomerDetail from "../pages/reform-Customers/CustomerDetail";
 import ProfilePage from "../pages/reform-profile";
 import AddCustomer from "../pages/reform-Customers/CustomerAdd";
 
+import Suppliers from '../pages/reform-Suppliers/SupplierList';
+import SupplierDetail from '../pages/reform-Suppliers/SupplierDetail';
+import ServiceDetail from '../pages/ServiceDetail';
+
+import Users from '../pages/Users';
+
 const authProtectedRoutes = [
+  { path: '/reform-users', component: <Users /> },
+  { path: '/reform-suppliers/list', component: <Suppliers /> },
+  { path: '/reform-suppliers/detail/:id?', component: <SupplierDetail /> },
+  { path: '/reform-services/detail/:id', component: <ServiceDetail /> },
   // Dashboard
   { path: "/reform-dashboard", component: <ReformDashboard /> },
 

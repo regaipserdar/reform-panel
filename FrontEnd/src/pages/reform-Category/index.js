@@ -1,14 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { Card, CardBody, CardHeader, Col, Container, Row, Button, Modal, ModalHeader, ModalBody, ModalFooter, Form, FormGroup, Label, Input, Alert, Table } from 'reactstrap';
 import { Link } from 'react-router-dom';
-import Select from 'react-select';
+import Select from '../../Components/Common/TurkishSelect';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import { usePocketBase } from '../../PocketBaseContext';
 import BreadCrumb from "../../Components/Common/BreadCrumb";
 
 const CategoryManagement = () => {
-  document.title = "Categories | Reform Panel";
+  document.title = "Kategoriler | Reform Panel";
 
   const pb = usePocketBase();
   const [categories, setCategories] = useState([]);
@@ -23,7 +23,7 @@ const CategoryManagement = () => {
   const categoryTypeOptions = [
     { value: 'Ürün', label: 'Ürün' },
     { value: 'Hizmet', label: 'Hizmet' },
-    { value: 'Düzenli Bakim', label: 'Düzenli Bakim' },
+    { value: 'Düzenli Bakim', label: 'Düzenli Bakım' },
   ];
 
   const fetchCategories = async () => {
@@ -31,11 +31,12 @@ const CategoryManagement = () => {
       const records = await pb.collection('category').getFullList(200, {
         sort: '-created',
       });
+      setAlert(previous => previous?.retry ? null : previous);
       setCategories(records);
       setFilteredCategories(records);
     } catch (error) {
       console.error('Kategoriler getirilirken hata oluştu:', error);
-      setAlert({ color: 'danger', message: 'Kategoriler getirilirken bir hata oluştu.' });
+      setAlert({ color: 'danger', retry: true, message: error.status === 0 ? error.message : 'Kategoriler yüklenemedi.' });
     }
   };
 
@@ -147,6 +148,7 @@ const CategoryManagement = () => {
           {alert && (
             <Alert color={alert.color} className="material-shadow">
               <strong>{alert.message}</strong>
+              {alert.retry && <Button color="link" onClick={fetchCategories}>Tekrar dene</Button>}
             </Alert>
           )}
           
@@ -166,7 +168,7 @@ const CategoryManagement = () => {
                         <Input
                           type="search"
                           className="form-control"
-                          placeholder="Personel ara..."
+                          placeholder="Kategori ara…"
                           value={searchTerm}
                           onChange={(e) => setSearchTerm(e.target.value)}
                         />
@@ -180,7 +182,7 @@ const CategoryManagement = () => {
                     <Table className="table-borderless align-middle table-nowrap mb-0">
                       <thead>
                         <tr>
-                          <th scope="col">ID</th>
+                          <th scope="col">Kimlik</th>
                           <th scope="col">Kategori Adı</th>
                           <th scope="col">Kategori Türü</th>
                           <th scope="col">İşlemler</th>
@@ -191,7 +193,7 @@ const CategoryManagement = () => {
                           <tr key={category.id}>
                             <td className="fw-medium">{category.id}</td>
                             <td>{category.brand_name}</td>
-                            <td>{category.category_type.join(', ')}</td>
+                            <td>{category.category_type.join(', ').replace('Bakim', 'Bakım')}</td>
                             <td>
                               <div className="hstack gap-3 fs-15">
                                 <Link to="#" className="link-primary" onClick={() => handleEdit(category)}>

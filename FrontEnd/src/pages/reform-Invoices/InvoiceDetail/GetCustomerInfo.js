@@ -454,7 +454,7 @@ const GetCustomerInfo = ({ onCustomerSelect, initialCustomerInfo = null, initial
                     <div className="mb-3">
                         <Input
                             type="text"
-                            placeholder="İsim, email veya telefon ile ara..."
+                            placeholder="İsim, e-posta veya telefon ile ara..."
                             value={contactSearchTerm}
                             onChange={(e) => setContactSearchTerm(e.target.value)}
                         />

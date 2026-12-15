@@ -33,7 +33,7 @@ import {
 } from './versionHandler';
 
 const ReformInvoiceView = () => {
-    document.title = "Teklif Detay | Reform Panel";
+    document.title = "Teklif Detayı | Reform Panel";
     const { id } = useParams();
     const navigate = useNavigate();
     const pb = usePocketBase();
@@ -179,7 +179,7 @@ const ReformInvoiceView = () => {
             // Create a clone of the entire CardBody containing buttons
             const originalButtonCardBody = document.querySelector('.p-4.pdf-hide');
             if (!originalButtonCardBody) {
-                throw new Error('Buttons container not found');
+                throw new Error('İşlem düğmeleri bulunamadı.');
             }
 
             // Create a temporary clone to preserve original state
@@ -205,7 +205,7 @@ const ReformInvoiceView = () => {
             // Ensure the invoice form exists
             const invoiceForm = document.getElementById('invoice_form');
             if (!invoiceForm) {
-                throw new Error('Invoice form not found');
+                throw new Error('Teklif formu bulunamadı.');
             }
 
             // Add a short delay to ensure UI update
@@ -318,8 +318,8 @@ const ReformInvoiceView = () => {
                                                     <strong>Reform Yangın ve Yapı Teknolojileri Ltd. Şti.</strong>
                                                 </h5>
                                                 <p><strong>Vergi Dairesi/No:</strong> Büyükçekmece - 734 212 2268</p>
-                                                <p><strong>Email:</strong> info@reformyangin.com</p>
-                                                <p><strong>Website:</strong> www.reformyangin.com</p>
+                                                <p><strong>E-posta:</strong> info@reformyangin.com</p>
+                                                <p><strong>İnternet sitesi:</strong> www.reformyangin.com</p>
                                                 <p><strong>Tel:</strong> 0850 888 19 81</p>
                                             </div>
                                         </Col>

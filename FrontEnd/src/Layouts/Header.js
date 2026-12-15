@@ -95,7 +95,7 @@ const Header = ({ onChangeLayoutMode, layoutModeType, headerClass, userProfile }
                             <button
                                 onClick={toogleMenuBtn}
                                 type="button"
-                                className="btn btn-sm px-3 fs-16 header-item vertical-menu-btn topnav-hamburger"
+                                aria-label="Menüyü aç veya kapat" className="btn btn-sm px-3 fs-16 header-item vertical-menu-btn topnav-hamburger"
                                 id="topnav-hamburger-icon">
                                 <span className="hamburger-icon">
                                     <span></span>
@@ -116,8 +116,8 @@ const Header = ({ onChangeLayoutMode, layoutModeType, headerClass, userProfile }
                                     <Form className="p-3">
                                         <div className="form-group m-0">
                                             <div className="input-group">
-                                                <input type="text" className="form-control" placeholder="Search ..."
-                                                    aria-label="Recipient's username" />
+                                                <input type="text" className="form-control" placeholder="Ara…"
+                                                    aria-label="Panelde ara" />
                                                 <button className="btn btn-primary" type="submit"><i
                                                     className="mdi mdi-magnify"></i></button>
                                             </div>

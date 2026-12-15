@@ -10,10 +10,9 @@ import logoLight from "../../assets/images/logo.png";
 
 // PocketBase kimlik doğrulama bileşeni
 const Login = () => {
-    document.title = "Login | Reform Panel";
+    document.title = "Giriş | Reform Panel";
     const pb = useContext(PocketBaseContext);
     const navigate = useNavigate();
-    const [userLogin, setUserLogin] = useState({ email: '', password: '' });
     const [passwordShow, setPasswordShow] = useState(false);
     const [loading, setLoading] = useState(false);
     const [errorMsg, setErrorMsg] = useState("");
@@ -36,8 +35,8 @@ const Login = () => {
     const validation = useFormik({
         enableReinitialize: true,
         initialValues: {
-            email: userLogin.email || "email@local.com",
-            password: userLogin.password || "test.test",
+            email: '',
+            password: '',
         },
         validationSchema: Yup.object({
             email: Yup.string().required("Lütfen E-posta Adresinizi Girin").email("Geçerli bir e-posta adresi girin"),
@@ -47,9 +46,8 @@ const Login = () => {
             setLoading(true);
             setErrorMsg("");
             try {
-                const authData = await pb.collection('users').authWithPassword(values.email, values.password);
+                await pb.collection('users').authWithPassword(values.email, values.password);
                 setLoading(false);
-                console.log(authData);
                 navigate('/reform-dashboard');
             } catch (error) {
                 setLoading(false);
@@ -74,7 +72,7 @@ const Login = () => {
                                         <img src={logoLight} alt="" height="175" />
                                     </Link>
                                 </div>
-                                <p className="mt-3 fs-15 fw-medium">Reform Panel Dashboard</p>
+                                <p className="mt-3 fs-15 fw-medium">Reform Yönetim Paneli</p>
                             </div>
                         </Col>
                     </Row>
@@ -89,11 +87,11 @@ const Login = () => {
                                     </div>
                                     {errorMsg && (<Alert color="danger">{errorMsg}</Alert>)}
                                     <div className="p-2 mt-4">
-                                        <Form onSubmit={validation.handleSubmit} action="#">
+                                        <Form noValidate onSubmit={validation.handleSubmit} action="#">
                                             <div className="mb-3">
                                                 <Label htmlFor="email" className="form-label">E-posta</Label>
                                                 <Input
-                                                    name="email"
+                                                    id="email" autoComplete="username" name="email"
                                                     className="form-control"
                                                     placeholder="E-posta adresini girin"
                                                     type="email"
@@ -108,13 +106,10 @@ const Login = () => {
                                             </div>
 
                                             <div className="mb-3">
-                                                <div className="float-end">
-                                                    <Link to="/forgot-password" className="text-muted">Şifremi unuttum?</Link>
-                                                </div>
                                                 <Label className="form-label" htmlFor="password-input">Şifre</Label>
                                                 <div className="position-relative auth-pass-inputgroup mb-3">
                                                     <Input
-                                                        name="password"
+                                                        id="password-input" autoComplete="current-password" name="password"
                                                         value={validation.values.password || ""}
                                                         type={passwordShow ? "text" : "password"}
                                                         className="form-control pe-5"
@@ -129,7 +124,7 @@ const Login = () => {
                                                     <button
                                                         className="btn btn-link position-absolute end-0 top-0 text-decoration-none text-muted"
                                                         type="button"
-                                                        id="password-addon"
+                                                        aria-label={passwordShow ? "Şifreyi gizle" : "Şifreyi göster"} id="password-addon"
                                                         onClick={() => setPasswordShow(!passwordShow)}
                                                     >
                                                         <i className="ri-eye-fill align-middle"></i>
@@ -137,10 +132,6 @@ const Login = () => {
                                                 </div>
                                             </div>
 
-                                            <div className="form-check">
-                                                <Input className="form-check-input" type="checkbox" value="" id="auth-remember-check" />
-                                                <Label className="form-check-label" htmlFor="auth-remember-check">Beni hatırla</Label>
-                                            </div>
 
                                             <div className="mt-4">
                                                 <Button color="success" disabled={loading} className="btn btn-success w-100" type="submit">
@@ -153,9 +144,6 @@ const Login = () => {
                                 </CardBody>
                             </Card>
 
-                            <div className="mt-4 text-center">
-                                <p className="mb-0">Hesabınız yok mu? <Link to="/register" className="fw-semibold text-primary text-decoration-underline"> Kaydol </Link> </p>
-                            </div>
                         </Col>
                     </Row>
                 </Container>

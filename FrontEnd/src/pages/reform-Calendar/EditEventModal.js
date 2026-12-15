@@ -3,7 +3,7 @@ import { Modal, ModalHeader, ModalBody, Form, FormFeedback, Input, Label, Row, C
 import { useFormik } from "formik";
 import * as Yup from "yup";
 import Flatpickr from "react-flatpickr";
-import Select from 'react-select';
+import Select from '../../Components/Common/TurkishSelect';
 
 const eventTypeOptions = [
   { value: 'Rapor', label: 'Rapor' },
@@ -134,7 +134,7 @@ const EditEventModal = ({ isOpen, toggle, selectedEvent, onEventUpdated, pb }) =
   };
 
   if (isLoading) {
-    return <div>Loading...</div>;
+    return <div>Yükleniyor…</div>;
   }
 
   return (

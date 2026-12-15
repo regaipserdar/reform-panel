@@ -9747,11 +9747,6 @@ pkg-up@^3.1.0:
   dependencies:
     find-up "^3.0.0"
 
-pocketbase@^0.21.5:
-  version "0.21.5"
-  resolved "https://registry.npmjs.org/pocketbase/-/pocketbase-0.21.5.tgz"
-  integrity sha512-bnI/uinnQps+ElSlzxkc4yvwuSFfKcoszDtXH/4QT2FhGq2mJVUvDlxn+rjRXVntUjPfmMG5LEPZ1eGqV6ssog==
-
 postcss-attribute-case-insensitive@^5.0.2:
   version "5.0.2"
   resolved "https://registry.npmjs.org/postcss-attribute-case-insensitive/-/postcss-attribute-case-insensitive-5.0.2.tgz"

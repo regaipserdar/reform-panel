@@ -1,3 +1,4 @@
+import trLocale from '@fullcalendar/core/locales/tr';
 import React, { useEffect, useState, useCallback } from "react";
 import { Container, Row, Col, Card, CardBody } from "reactstrap";
 import FullCalendar from "@fullcalendar/react";
@@ -190,7 +191,11 @@ const MonthGrid = () => {
                       slotDuration={"00:15:00"}
                       handleWindowResize={true}
                       themeSystem="bootstrap"
-                      locale="tr"
+                      locale={trLocale}
+                      buttonText={{today:'Bugün',year:'Yıl',month:'Ay',week:'Hafta',day:'Gün',list:'Ajanda'}}
+                      buttonHints={{prev:'Önceki dönem', next:'Sonraki dönem', today:'Bugüne git'}}
+                      viewHint="Görünümü değiştir"
+                      timeZone="local"
                       headerToolbar={{
                         left: "prev,next today",
                         center: "title",

@@ -6,12 +6,12 @@ import {
 import PropTypes from 'prop-types';
 import { convertCurrency, formatCurrency } from './currencyUtils';
 
-const GetProducts = ({ onProductsSelect, exchangeRates, pb, initialProducts = [] }) => {
+const GetProducts = ({ onProductsSelect, exchangeRates, pb, initialProducts = [], initialCurrency = "TRY" }) => {
   // State Declarations - TRY  kullanıyoruz
   const [currencies] = useState(['TRY', 'USD', 'EUR', 'GBP']);
   const [stockTypes] = useState(['Adet', 'Kg', 'Metre', 'Litre']);
   const [selectedProducts, setSelectedProducts] = useState(initialProducts);
-  const [displayCurrency, setDisplayCurrency] = useState('TRY');
+  const [displayCurrency, setDisplayCurrency] = useState(initialCurrency);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('list');
   const [searchTerm, setSearchTerm] = useState('');
@@ -67,7 +67,7 @@ const GetProducts = ({ onProductsSelect, exchangeRates, pb, initialProducts = []
 
     // Hem ürünleri hem de hesaplanmış tüm totalleri gönderelim
     onProductsSelect(selectedProducts, displayCurrency, grandTotal);
-  }, [selectedProducts, displayCurrency]);
+  }, [selectedProducts, displayCurrency, exchangeRates]);
 
   const handleDisplayCurrencyChange = (e) => {
     const newCurrency = e.target.value;

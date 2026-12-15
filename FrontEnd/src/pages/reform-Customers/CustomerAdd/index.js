@@ -15,7 +15,7 @@ import {
   Alert,
   UncontrolledAlert
 } from "reactstrap";
-import Select from "react-select";
+import Select from '../../../Components/Common/TurkishSelect';
 import { useFormik } from "formik";
 import * as Yup from "yup";
 import Dropzone from "react-dropzone";

@@ -50,12 +50,12 @@ const Navdata = () => {
 
   const menuItems = [
     {
-      label: "Menu",
+      label: "Menü",
       isHeader: true,
     },
     {
       id: "dashboard",
-      label: "Dashboard",
+      label: "Genel Bakış",
       icon: "ri-dashboard-2-line",
       link: "/reform-dashboard",
       stateVariables: isDashboard,
@@ -68,7 +68,7 @@ const Navdata = () => {
     },
     {
       id: "products",
-      label: "Urunler",
+      label: "Ürünler",
       icon: "ri-product-hunt-line",
       link: "/#",
       click: function (e) {
@@ -81,13 +81,13 @@ const Navdata = () => {
       subItems: [
         {
           id: "productList",
-          label: "Urun Listesi",
+          label: "Ürün Listesi",
           link: "/reform-products/list",
           parentId: "products",
         },
         {
           id: "productAdd",
-          label: "Urun Ekle",
+          label: "Ürün Ekle",
           link: "/reform-products/add",
           parentId: "products",
         },
@@ -95,7 +95,7 @@ const Navdata = () => {
     },
     {
       id: "invoices",
-      label: "Teklif",
+      label: "Teklifler",
       icon: "ri-file-list-3-line",
       link: "/#",
       click: function (e) {
@@ -114,7 +114,7 @@ const Navdata = () => {
         },
         {
           id: "reforminvoiceDetail",
-          label: "Teklif Yarat",
+          label: "Teklif Oluştur",
           link: "/reform-invoices/detail",
           parentId: "invoices",
         },
@@ -128,7 +128,7 @@ const Navdata = () => {
     },
     {
       id: "customers",
-      label: "Musteri",
+      label: "Müşteriler",
       icon: "ri-user-2-line",
       link: "/reform-customers/list",
       click: function (e) {
@@ -140,7 +140,7 @@ const Navdata = () => {
     },
     {
       id: "categories",
-      label: "Kategori",
+      label: "Kategoriler",
       icon: "ri-list-check",
       link: "/reform-categories",
       click: function (e) {
@@ -153,13 +153,13 @@ const Navdata = () => {
     },
     {
       id: "personel",
-      label: "Sirket Calisanlari",
+      label: "Çalışanlar",
       icon: "ri-map-pin-user-fill",
       link: "/reform-personel",
     },
     {
       id: "suppliers",
-      label: "Tedarikci",
+      label: "Tedarikçiler",
       icon: "ri-user-follow-line",
       link: "/#",
       click: function (e) {
@@ -172,13 +172,13 @@ const Navdata = () => {
       subItems: [
         {
           id: "supplierList",
-          label: "Supplier List",
+          label: "Tedarikçi Listesi",
           link: "/reform-suppliers/list",
           parentId: "suppliers",
         },
         {
           id: "supplierDetail",
-          label: "Supplier Detail",
+          label: "Tedarikçi Bilgileri",
           link: "/reform-suppliers/detail",
           parentId: "suppliers",
         },
