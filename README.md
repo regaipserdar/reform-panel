@@ -26,7 +26,7 @@ npm run import:local -- /path/to/pb_data --verify
 npm run dev
 ```
 
-Uygulama varsayılan olarak http://127.0.0.1:8787 adresinde çalışır. İçe aktarılan panel kullanıcıları mevcut e-posta ve parolalarıyla giriş yapar. `--verify` hedefe yazmadan alanları ve R2 dosyalarının SHA-256 özetlerini kaynakla karşılaştırır. Yeni kayıt eklemeden önce çalıştırın.
+Güncellemelerden sonra sunucuyu başlatmadan önce tekrar `npm run db:local` çalıştırın. Bu komut yalnızca bekleyen şema değişikliklerini uygular. Uygulama varsayılan olarak http://127.0.0.1:8787 adresinde çalışır. İçe aktarılan panel kullanıcıları mevcut e-posta ve parolalarıyla giriş yapar. `--verify` hedefe yazmadan alanları ve R2 dosyalarının SHA-256 özetlerini kaynakla karşılaştırır. Yeni kayıt eklemeden önce çalıştırın.
 
 - Şema için `migrations/` ve `worker/schema.js` kullanılır. Eski `pb_schema.json` teklif sürümleri ve döviz alanlarının tamamını içermiyor.
 - Betik 11 uygulama tablosunu, mevcut kimlikleri, ilişkileri, bcrypt parola özetlerini ve kayıtların işaret ettiği özgün dosyaları taşır. Kaynakta bulunmayan oluşturma ve güncelleme tarihlerini boş bırakır.
@@ -38,7 +38,9 @@ Uygulama varsayılan olarak http://127.0.0.1:8787 adresinde çalışır. İçe a
 
 Yöneticiler **Yönetim → Kullanıcılar → Yeni kullanıcı** üzerinden hesap oluşturabilir. Aynı sayfaya profilden de ulaşılır. Kısıtlı kullanıcı sadece kendi profilini yönetir. Yönetici tüm iş kayıtlarına ve hesap oluşturma yetkisine erişir. Şifreler bcrypt ile saklanır.
 
-Teklif ekranı USD, EUR ve GBP için tek TCMB bülteni kullanır. Bülten alınamazsa varsa son kayıtlı kurlar tarihiyle gösterilir. Kayda devam etmek için **Kurları yenile** düğmesini kullanın. Teklif ve müşteri verileri kur isteğinden bağımsız yüklenir.
+Teklif ekranı USD, EUR ve GBP için tek TCMB bülteni kullanır. Yeni tekliflerde kur bilgileri teklifle birlikte saklanır. Mevcut bir teklifte yalnızca açıklama, iletişim veya durum değişirse kayıtlı tutarlar korunur. Güncel kurlarla yeniden hesaplamak için **Kurları güncelle** düğmesini kullanıp değişikliği onaylayın. Bülten alınamazsa TL ile çalışmaya devam edebilirsiniz.
+
+**PDF indir** Türkçe karakterleri destekleyen bir teklif dosyası oluşturur. **E-posta hazırla** varsayılan e-posta uygulamanızda bir taslak açar. PDF’yi taslağa kendiniz ekleyin ve göndermeden önce alıcıyı kontrol edin.
 
 ## Doğrulama
 

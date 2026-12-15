@@ -129,6 +129,12 @@ export async function writeRecord(req, { DB, FILES }, table, id) {
     return new Response(null, { status: 204 });
   }
   const input = await readBody(req);
+  if (table === 'invoices' && old) {
+    check(input.expectedUpdated === old.updated, 409, 'Teklif değişmiş. Kaydetmeden önce yeniden açın.');
+    for (const key of ['invoice_number', 'original_invoice', 'version', 'status']) {
+      check(!(key in input) || input[key] === old[key], 409, 'Bu değişiklik için yeni bir sürüm oluşturun.');
+    }
+  }
   const fields = {};
   const uploads = new Map();
   for (const [key, f] of Object.entries(model.fields)) {
@@ -149,6 +155,26 @@ export async function writeRecord(req, { DB, FILES }, table, id) {
     fields.created = fields.updated;
     fields.id = id;
   }
+  // The condition is evaluated inside the insert so two concurrent editors
+  // cannot claim the same number or revision. Old imported duplicates stay intact.
+  let guard = '';
+  const params = [];
+  if (table === 'invoices' && !old) {
+    check(Number.isSafeInteger(fields.version) && fields.version > 0);
+    guard = ' WHERE NOT EXISTS (SELECT 1 FROM invoices WHERE invoice_number=? COLLATE NOCASE)';
+    params.push(fields.invoice_number);
+    if (fields.original_invoice) {
+      guard +=
+        " AND EXISTS (SELECT 1 FROM invoices WHERE id=? AND original_invoice='')" +
+        ' AND ?=(SELECT MAX(version)+1 FROM invoices WHERE id=? OR original_invoice=?)';
+      params.push(fields.original_invoice, fields.version, fields.original_invoice, fields.original_invoice);
+      if (input.sourceId) {
+        guard +=
+          ' AND EXISTS (SELECT 1 FROM invoices WHERE id=? AND updated=? AND (id=? OR original_invoice=?))';
+        params.push(input.sourceId, input.expectedUpdated, fields.original_invoice, fields.original_invoice);
+      }
+    } else check(fields.version === 1);
+  }
   const keys = Object.keys(fields);
   const sql = old
     ? 'UPDATE ' +
@@ -160,16 +186,23 @@ export async function writeRecord(req, { DB, FILES }, table, id) {
       table +
       ' (' +
       keys.map((k) => '"' + k + '"').join(',') +
-      ') VALUES (' +
+      ') SELECT ' +
       keys.map(() => '?').join(',') +
-      ') RETURNING *';
+      guard +
+      ' RETURNING *';
   let saved;
   try {
     for (const [name, file] of uploads) await FILES.put(prefix + name, await file.arrayBuffer());
     const row = await DB.prepare(sql)
-      .bind(...Object.values(fields), ...(old ? [id, old.updated] : []))
+      .bind(...Object.values(fields), ...(old ? [id, old.updated] : params))
       .first();
-    check(row, 409, 'Kayıt değişti, sayfayı yenileyin.');
+    check(
+      row,
+      409,
+      guard
+        ? 'Teklif numarası veya sürümü çakıştı. Listeyi kontrol edin.'
+        : 'Kayıt değişti, sayfayı yenileyin.',
+    );
     saved = record(table, row);
   } catch (error) {
     await remove([...uploads.keys()]);

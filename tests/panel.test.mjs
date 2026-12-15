@@ -264,3 +264,47 @@ test('dashboard, category and quote selectors support the panel queries', async 
     assert.equal(typeof list.totalItems, 'number');
   }
 });
+
+test('invoice identities, stale saves and simultaneous versions are protected', async () => {
+  const path = endpoint('invoices');
+  const data = {
+    invoice_number: 'SAFETY-1',
+    title: 'Kayıt testi',
+    version: 1,
+    total_amount: { TRY: 500 },
+    amount_try: 500,
+    status: 'Onaylandı',
+    payment_status: 'Ödendi',
+    rate_snapshot: { date: '12/15/2026' },
+  };
+  const original = await send(path, 'POST', data);
+  await call(path, 'POST', data, cookie, 409);
+  const edit = path + '/' + original.id;
+  await call(edit, 'PATCH', { status: 'Taslak', expectedUpdated: original.updated }, cookie, 409);
+  const saved = await send(edit, 'PATCH', { expectedUpdated: original.updated, title: 'Başlık' });
+  assert.deepEqual(saved.rate_snapshot, data.rate_snapshot);
+  assert.equal(saved.status, 'Onaylandı');
+  assert.equal(saved.payment_status, 'Ödendi');
+  await call(edit, 'PATCH', { title: 'Eski sekme', expectedUpdated: original.updated }, cookie, 409);
+  const revision = {
+    ...data,
+    status: 'Beklemede',
+    original_invoice: original.id,
+    sourceId: original.id,
+    expectedUpdated: saved.updated,
+    version: 2,
+    invoice_number: 'SAFETY-1-V2',
+  };
+  await call(path, 'POST', { ...revision, version: 1 }, cookie, 409);
+  const res = await Promise.all(
+    ['A', 'B'].map((n) =>
+      fetch(new URL(path, url), {
+        method: 'POST',
+        headers: { cookie, 'Content-Type': 'application/json', 'X-Reform-Request': '1' },
+        body: JSON.stringify({ ...revision, invoice_number: revision.invoice_number + n }),
+      }),
+    ),
+  );
+  assert.deepEqual(res.map((r) => r.status).sort(), [200, 409]);
+  assert.equal((await send(edit)).status, 'Onaylandı');
+});

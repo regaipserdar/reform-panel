@@ -97,6 +97,7 @@ export const schema = {
       products: { type: 'json' },
       notes: { type: 'json' },
       currency: { type: 'select', values: ['TRY', 'USD', 'EUR', 'GBP'] },
+      rate_snapshot: { type: 'json' },
       exchange_rate_bulletin_no: { type: 'text' },
       exchange_rate_date: { type: 'text' },
       due_date: { type: 'date' },

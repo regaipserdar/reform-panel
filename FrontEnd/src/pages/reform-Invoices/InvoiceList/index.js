@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState } from 'react';
 import {
   Container,
   Row,
@@ -14,27 +14,27 @@ import {
   Modal,
   ModalHeader,
   ModalBody,
-  Badge
-} from "reactstrap";
-import { Link, useNavigate } from "react-router-dom";
-import { toast } from "react-toastify";
-import { usePocketBase } from "../../../PocketBaseContext";
-import BreadCrumb from "../../../Components/Common/BreadCrumb";
-import dayjs from "dayjs";
+  Badge,
+} from 'reactstrap';
+import { Link, useNavigate } from 'react-router-dom';
+import { toast } from 'react-toastify';
+import { usePocketBase } from '../../../PocketBaseContext';
+import BreadCrumb from '../../../Components/Common/BreadCrumb';
+import dayjs from 'dayjs';
 
 const InvoiceList = () => {
-  document.title = "Teklif Listesi | Reform Panel";
+  document.title = 'Teklif Listesi | Reform Panel';
   const pb = usePocketBase();
   const navigate = useNavigate();
-  //date 
+  //date
   const formatDate = (date) => {
-    if (!date) return "-";
-    return dayjs(date).format("DD/MM/YYYY");
+    if (!date) return '-';
+    return dayjs(date).format('DD/MM/YYYY');
   };
   // State tanımlamaları
   const [invoices, setInvoices] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState("");
+  const [searchTerm, setSearchTerm] = useState('');
   const [versionHistoryModal, setVersionHistoryModal] = useState(false);
   const [selectedInvoice, setSelectedInvoice] = useState(null);
   const [versionHistory, setVersionHistory] = useState([]);
@@ -44,7 +44,7 @@ const InvoiceList = () => {
   // Helper fonksiyonlar
   const renderCustomerInfo = (invoice) => {
     if (!invoice.customerInfo) {
-      return "-"; // Müşteri bilgisi yoksa bir tire göster
+      return '-'; // Müşteri bilgisi yoksa bir tire göster
     }
 
     return (
@@ -52,21 +52,18 @@ const InvoiceList = () => {
         <Link
           to={`/reform-customers/detail/${invoice.customerInfo.id}`}
           className="text-primary"
-          style={{ textDecoration: "none" }}
+          style={{ textDecoration: 'none' }}
         >
           {invoice.customerInfo.name}
         </Link>
         <br />
-        <small className="text-muted">
-          {invoice.customerInfo.customer_address || "Adres belirtilmemiş"}
-        </small>
+        <small className="text-muted">{invoice.customerInfo.customer_address || 'Adres belirtilmemiş'}</small>
       </div>
     );
   };
 
-
   const formatCurrency = (amount) => {
-    if (!amount) return "0,00 ₺";
+    if (!amount) return '0,00 ₺';
     return new Intl.NumberFormat('tr-TR', {
       style: 'currency',
       currency: 'TRY',
@@ -78,135 +75,38 @@ const InvoiceList = () => {
     try {
       setLoading(true);
 
-      // Base PocketBase sorgusu (filter ve sort kaldırıldı)
-      const resultList = await pb.collection("invoices").getList(1, 50);
-
-      // JSON alanlarını parse et
-      const parsedItems = (resultList.items || []).map(item => ({
-        ...item,
-        total_amount: typeof item.total_amount === 'string' ? JSON.parse(item.total_amount) : item.total_amount,
-        products: typeof item.products === 'string' ? JSON.parse(item.products) : item.products,
-        notes: typeof item.notes === 'string' ? JSON.parse(item.notes) : item.notes
-      }));
-
-      // Faturaları grupla
-      const groupedInvoices = groupByOriginalInvoice(parsedItems);
-
-      // Benzersiz müşteri ID'lerini topla
-      const customerIds = [...new Set(
-        groupedInvoices
-          .filter(invoice => invoice?.customer) // null check ekle
-          .map(invoice => invoice.customer)
-      )];
-
-      // Eğer müşteri ID'leri varsa müşteri verilerini getir
-      if (customerIds.length > 0) {
-        try {
-          const customersData = await Promise.all(
-            customerIds.map(id =>
-              pb.collection("customers")
-                .getOne(id)
-                .catch(err => {
-                  console.warn(`Customer fetch error for ID ${id}:`, err);
-                  return null;
-                })
-            )
-          );
-
-          // Müşteri verilerini map'le
-          const customerMap = customersData.reduce((acc, customer) => {
-            if (customer) {
-              acc[customer.id] = customer;
-            }
-            return acc;
-          }, {});
-
-          // Faturaları müşteri bilgileriyle birleştir
-          const invoicesWithCustomers = groupedInvoices.map(invoice => ({
-            ...invoice,
-            customerInfo: invoice.customer ? customerMap[invoice.customer] : null
-          }));
-
-          setInvoices(invoicesWithCustomers);
-        } catch (error) {
-          console.error("Error fetching customer data:", error);
-          setInvoices(groupedInvoices);
-        }
-      } else {
-        setInvoices(groupedInvoices);
-      }
+      const rows = await pb.collection('invoices').getFullList({ expand: 'customer', sort: '-updated' });
+      const query = searchTerm.trim().toLocaleLowerCase('tr');
+      setInvoices(
+        groupByOriginalInvoice(rows)
+          .filter((row) =>
+            [row.title, row.invoice_number, row.expand?.customer?.name].some((s) =>
+              s?.toLocaleLowerCase('tr').includes(query),
+            ),
+          )
+          .map((row) => ({ ...row, customerInfo: row.expand?.customer })),
+      );
     } catch (error) {
-      console.error("Error fetching invoices:", error);
+      console.error('Error fetching invoices:', error);
       setInvoices([]);
     } finally {
       setLoading(false);
     }
   };
 
-  // fetchVersionHistory fonksiyonu
   const fetchVersionHistory = async (originalId) => {
-    try {
-      if (!originalId) {
-        console.warn('No originalId provided for version history');
-        return [];
-      }
-
-      // Filter ve sort kaldırıldı
-      const result = await pb.collection("invoices").getList(1, 100);
-
-      if (!result?.items?.length) {
-        return [];
-      }
-
-      const customerIds = [...new Set(
-        result.items
-          .filter(version => version?.customer)
-          .map(version => version.customer)
-      )];
-
-      if (customerIds.length === 0) {
-        return result.items;
-      }
-
-      try {
-        const customersData = await Promise.all(
-          customerIds.map(id =>
-            pb.collection("customers")
-              .getOne(id)
-              .catch(err => {
-                console.warn(`Customer fetch error in version history for ID ${id}:`, err);
-                return null;
-              })
-          )
-        );
-
-        const customerMap = customersData.reduce((acc, customer) => {
-          if (customer) {
-            acc[customer.id] = customer;
-          }
-          return acc;
-        }, {});
-
-        return result.items.map(version => ({
-          ...version,
-          customerInfo: version.customer ? customerMap[version.customer] : null
-        }));
-      } catch (error) {
-        console.error("Error fetching customers for version history:", error);
-        return result.items;
-      }
-    } catch (error) {
-      console.error("Error fetching version history:", error);
-      return [];
-    }
+    const rows = await pb.collection('invoices').getFullList({
+      filter: 'original_invoice = "' + originalId + '" || id = "' + originalId + '"',
+      expand: 'customer',
+      sort: '-version',
+    });
+    return rows.map((row) => ({ ...row, customerInfo: row.expand?.customer }));
   };
 
-
-  // Gruplandırma fonksiyonu
   const groupByOriginalInvoice = (items) => {
     const groups = {};
 
-    items.forEach(invoice => {
+    items.forEach((invoice) => {
       const key = invoice.original_invoice || invoice.id;
       if (!groups[key]) {
         groups[key] = [];
@@ -214,7 +114,7 @@ const InvoiceList = () => {
       groups[key].push(invoice);
     });
 
-    return Object.values(groups).map(group => {
+    return Object.values(groups).map((group) => {
       return group.sort((a, b) => {
         const versionDiff = (b.version || 0) - (a.version || 0);
         if (versionDiff !== 0) return versionDiff;
@@ -231,19 +131,17 @@ const InvoiceList = () => {
   const confirmDelete = async () => {
     if (invoiceToDelete) {
       try {
-        await pb.collection("invoices").delete(invoiceToDelete.id);
-        toast.success("Teklif başarıyla silindi");
+        await pb.collection('invoices').delete(invoiceToDelete.id);
+        toast.success('Teklif başarıyla silindi');
         setDeleteModal(false);
         setInvoiceToDelete(null);
         fetchInvoices();
       } catch (error) {
-        console.error("Error deleting invoice:", error);
-        toast.error("Teklif silinirken bir hata oluştu");
+        console.error('Error deleting invoice:', error);
+        toast.error('Teklif silinirken bir hata oluştu');
       }
     }
   };
-
-
 
   // Event handlers
   const handleVersionHistoryClick = async (invoice) => {
@@ -262,22 +160,23 @@ const InvoiceList = () => {
     return () => clearTimeout(delaySearch);
   }, [searchTerm]);
 
-  useEffect(() => {
-    fetchInvoices();
-  }, []);
-
   // Status badge rengi için helper
   const getStatusBadgeColor = (status) => {
     switch (status) {
-      case 'Taslak': return 'secondary';
-      case 'Beklemede': return 'warning';
-      case 'Onaylandı': return 'success';
-      case 'Reddedildi': return 'danger';
-      case 'İptal Edildi': return 'dark';
-      default: return 'info';
+      case 'Taslak':
+        return 'secondary';
+      case 'Beklemede':
+        return 'warning';
+      case 'Onaylandı':
+        return 'success';
+      case 'Reddedildi':
+        return 'danger';
+      case 'İptal Edildi':
+        return 'dark';
+      default:
+        return 'info';
     }
   };
-
 
   // Render
   return (
@@ -296,7 +195,7 @@ const InvoiceList = () => {
                       placeholder="Teklif no veya başlık ile ara..."
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
-                      style={{ width: "300px" }}
+                      style={{ width: '300px' }}
                     />
                   </div>
                   <Link to="/reform-invoices/detail" className="btn btn-success">
@@ -315,8 +214,8 @@ const InvoiceList = () => {
                     <h4>Teklif Bulunamadı</h4>
                     <p className="text-muted">
                       {searchTerm
-                        ? "Arama kriterlerine uygun teklif bulunamadı."
-                        : "Henüz hiç teklif oluşturulmamış."}
+                        ? 'Arama kriterlerine uygun teklif bulunamadı.'
+                        : 'Henüz hiç teklif oluşturulmamış.'}
                     </p>
                   </div>
                 ) : (
@@ -347,9 +246,7 @@ const InvoiceList = () => {
                             <td>{renderCustomerInfo(invoice)}</td>
                             <td>{formatCurrency(invoice.total_amount?.TRY)}</td>
                             <td>
-                              <Badge color={getStatusBadgeColor(invoice.status)}>
-                                {invoice.status}
-                              </Badge>
+                              <Badge color={getStatusBadgeColor(invoice.status)}>{invoice.status}</Badge>
                             </td>
                             <td>{invoice.payment_status}</td>
                             <td>
@@ -365,13 +262,10 @@ const InvoiceList = () => {
                                 v{invoice.version || 1}
                               </Badge>
                             </td>
-                            <td>{formatDate(invoice.due_date)}</td>
+                            <td>{formatDate(invoice.invoice_date)}</td>
                             <td>
                               <UncontrolledDropdown onClick={(e) => e.stopPropagation()}>
-                                <DropdownToggle
-                                  tag="button"
-                                  className="btn btn-soft-secondary btn-sm"
-                                >
+                                <DropdownToggle tag="button" className="btn btn-soft-secondary btn-sm">
                                   <i className="ri-more-fill" />
                                 </DropdownToggle>
                                 <DropdownMenu className="dropdown-menu-end">
@@ -388,10 +282,7 @@ const InvoiceList = () => {
                                     Düzenle
                                   </DropdownItem>
                                   <DropdownItem divider />
-                                  <DropdownItem
-                                    className="text-danger"
-                                    onClick={() => handleDelete(invoice)}
-                                  >
+                                  <DropdownItem className="text-danger" onClick={() => handleDelete(invoice)}>
                                     <i className="ri-delete-bin-fill align-bottom me-2"></i>
                                     Sil
                                   </DropdownItem>
@@ -410,11 +301,7 @@ const InvoiceList = () => {
         </Row>
 
         {/* Version History Modal */}
-        <Modal
-          isOpen={versionHistoryModal}
-          toggle={() => setVersionHistoryModal(false)}
-          size="lg"
-        >
+        <Modal isOpen={versionHistoryModal} toggle={() => setVersionHistoryModal(false)} size="lg">
           <ModalHeader toggle={() => setVersionHistoryModal(false)}>
             Versiyon Geçmişi - {selectedInvoice?.title}
           </ModalHeader>
@@ -440,14 +327,10 @@ const InvoiceList = () => {
                     <td>{version.invoice_number}</td>
                     <td>{renderCustomerInfo(version)}</td>
                     <td>
-                      <Badge color={getStatusBadgeColor(version.status)}>
-                        {version.status}
-                      </Badge>
+                      <Badge color={getStatusBadgeColor(version.status)}>{version.status}</Badge>
                     </td>
-                    <td>{version.version_note || "-"}</td>
-                    <td>
-                      {version.created ? new Date(version.created).toLocaleDateString("tr-TR") : "—"}
-                    </td>
+                    <td>{version.version_note || '-'}</td>
+                    <td>{formatDate(version.invoice_date)}</td>
                     <td>
                       <button
                         className="btn btn-soft-primary btn-sm"
@@ -467,14 +350,8 @@ const InvoiceList = () => {
         </Modal>
 
         {/* Delete Confirmation Modal */}
-        <Modal
-          isOpen={deleteModal}
-          toggle={() => setDeleteModal(false)}
-          centered
-        >
-          <ModalHeader toggle={() => setDeleteModal(false)}>
-            Teklifi Sil
-          </ModalHeader>
+        <Modal isOpen={deleteModal} toggle={() => setDeleteModal(false)} centered>
+          <ModalHeader toggle={() => setDeleteModal(false)}>Teklifi Sil</ModalHeader>
           <ModalBody className="text-center p-5">
             <div className="text-danger mb-4">
               <i className="ri-delete-bin-line display-4"></i>
@@ -484,16 +361,10 @@ const InvoiceList = () => {
               Bu teklifi silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.
             </p>
             <div className="hstack gap-2 justify-content-center mt-4">
-              <button
-                className="btn btn-light"
-                onClick={() => setDeleteModal(false)}
-              >
+              <button className="btn btn-light" onClick={() => setDeleteModal(false)}>
                 Vazgeç
               </button>
-              <button
-                className="btn btn-danger"
-                onClick={confirmDelete}
-              >
+              <button className="btn btn-danger" onClick={confirmDelete}>
                 Evet, Sil
               </button>
             </div>
