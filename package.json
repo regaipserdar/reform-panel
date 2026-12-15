@@ -1,0 +1,25 @@
+{
+  "name": "reform-panel",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "setup": "npm ci --prefix FrontEnd --legacy-peer-deps --no-audit",
+    "build": "GENERATE_SOURCEMAP=false npm --prefix FrontEnd run build",
+    "db:local": "wrangler d1 migrations apply reform-panel --local",
+    "import:local": "node scripts/import.mjs",
+    "dev": "wrangler dev --local --ip 127.0.0.1",
+    "test": "node --test tests/*.test.mjs",
+    "check": "wrangler deploy --dry-run",
+    "demo": "wrangler d1 migrations apply reform-panel --local --persist-to .wrangler/demo && node scripts/demo.mjs && wrangler dev --local --ip 127.0.0.1 --port 50580 --persist-to .wrangler/demo"
+  },
+  "dependencies": {
+    "bcryptjs": "3.0.3",
+    "fast-xml-parser": "5.12.1"
+  },
+  "devDependencies": {
+    "wrangler": "4.173.1"
+  }
+}

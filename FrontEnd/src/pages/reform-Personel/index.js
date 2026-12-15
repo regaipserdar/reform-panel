@@ -310,8 +310,8 @@ const PersonelManagement = () => {
             <td>{person.vergi_numarasi}</td>
             <td>{person.vergi_dairesi}</td>
             <td>{person.phone}</td>
-            <td>{new Date(person.created).toLocaleString()}</td>
-            <td>{new Date(person.updated).toLocaleString()}</td>
+            <td>{new Date(person.created).toLocaleString('tr-TR')}</td>
+            <td>{new Date(person.updated).toLocaleString('tr-TR')}</td>
             <td onClick={(e) => e.stopPropagation()}>
               <div className="hstack gap-3 fs-15">
                 <Link

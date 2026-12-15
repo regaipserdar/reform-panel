@@ -10,10 +10,10 @@ import BreadCrumb from "../../../Components/Common/BreadCrumb";
 import CountUp from "react-countup";
 import FeatherIcon from "feather-icons-react";
 import DOMPurify from 'dompurify';
-import Select from 'react-select';  // React-select ekledik
+import Select from '../../../Components/Common/TurkishSelect';
 
 const ReformProductDetail = () => {
-  document.title = "Products | Reform Panel";
+  document.title = "Ürün Detayı | Reform Panel";
   const { id } = useParams();
   const pb = usePocketBase();
   const [product, setProduct] = useState(null);
@@ -61,7 +61,7 @@ const ReformProductDetail = () => {
       const records = await pb.collection('category').getFullList({
         sort: 'category_type',
       });
-      setCategories(records.map(category => ({ value: category.id, label: category.category_type })));
+      setCategories(records.map(category => ({ value: category.id, label: category.brand_name || category.category_type.join(", ") })));
     } catch (error) {
       console.error('Error fetching categories:', error);
     }
@@ -300,11 +300,11 @@ const ReformProductDetail = () => {
                   <Row>
                     <Col xl={6} className="d-flex justify-content-center">
                       <div className="product-img-slider sticky-side-div">
-                        <img 
-                          src={pb.getFileUrl(product, product.picture)} 
+                        {product.picture?.length ? <img
+                          src={pb.getFileUrl(product, product.picture)}
                           alt={product.product_name}
                           className="img-fluid d-block mx-auto"
-                        />
+                        /> : <div className="text-center p-5 text-muted"><i className="ri-image-line fs-1 d-block"/>Ürün görseli yok</div>}
                       </div>
                     </Col>
                     <Col xl={6}>
@@ -317,8 +317,8 @@ const ReformProductDetail = () => {
                               <div className="vr"></div>
                               <div className="text-muted">Ürün Kodu : <span className="text-body fw-medium">{product.product_code}</span></div>
                               <div className="text-muted">Kategori:</div>
-                              <Link className="link-danger">{product.expand?.category_relation?.map(cat => cat.category_type).join(', ')}</Link>
-                              {/* <span className="text-body fw-medium">{product.expand?.category_relation?.map(cat => cat.category_type).join(', ')}</span> */}
+                              <Link className="link-danger">{product.expand?.category_relation?.map(cat => cat.brand_name || cat.category_type.join(', ')).join(', ')}</Link>
+                              {/* <span className="text-body fw-medium">{product.expand?.category_relation?.map(cat => cat.brand_name || cat.category_type.join(', ')).join(', ')}</span> */}
                             </div>
                           </div>
                         </div>
@@ -378,7 +378,7 @@ const ReformProductDetail = () => {
                                   <div>
                                     <p className="fw-medium mb-0 text-white-50">Oluşturulma Tarihi</p>
                                     <h5 className="mt-4 ff-secondary fw-semibold text-white">
-                                      {new Date(product.created).toLocaleDateString()}
+                                      {new Date(product.created).toLocaleDateString('tr-TR')}
                                     </h5>
                                   </div>
                                   <div>
@@ -489,7 +489,7 @@ const ReformProductDetail = () => {
                               </tr>
                               <tr>
                                 <th scope="row">Son Güncelleme</th>
-                                <td>{new Date(product.updated).toLocaleString()}</td>
+                                <td>{new Date(product.updated).toLocaleString('tr-TR')}</td>
                               </tr>
                             </tbody>
                           </table>

@@ -23,7 +23,7 @@ const AuthProtected = ({ children }) => {
   }, [pb]);
 
   if (loading) {
-    return <div>Loading...</div>;
+    return <div>Yükleniyor…</div>;
   }
 
   if (!userProfile) {

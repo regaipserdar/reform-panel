@@ -1,18 +1,19 @@
 import React, { useState, useContext, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { Card, CardBody, Col, Container, Form, Input, Label, Row, FormFeedback, CardHeader } from "reactstrap";
-import Select from "react-select";
+import Select from '../../../Components/Common/TurkishSelect';
 import { useFormik } from "formik";
 import * as Yup from "yup";
 import { PocketBaseContext } from '../../../PocketBaseContext';
 import BreadCrumb from "../../../Components/Common/BreadCrumb";
 import Dropzone from "react-dropzone";
 import { CKEditor } from "@ckeditor/ckeditor5-react";
+import '@ckeditor/ckeditor5-build-classic/build/translations/tr';
 import ClassicEditor from "@ckeditor/ckeditor5-build-classic";
 import { toast } from "react-toastify";
 
 const ProductAdd = () => {
-  document.title = "Products | Reform Panel";
+  document.title = "Ürün Ekle | Reform Panel";
   const navigate = useNavigate();
   const pb = useContext(PocketBaseContext);
   const [selectedSupplier, setSelectedSupplier] = useState(null);
@@ -126,10 +127,10 @@ const ProductAdd = () => {
   };
 
   const formatBytes = (bytes, decimals = 2) => {
-    if (bytes === 0) return "0 Bytes";
+    if (bytes === 0) return "0 bayt";
     const k = 1024;
     const dm = decimals < 0 ? 0 : decimals;
-    const sizes = ["Bytes", "KB", "MB", "GB", "TB", "PB", "EB", "ZB", "YB"];
+    const sizes = ["Bayt", "KB", "MB", "GB", "TB", "PB", "EB", "ZB", "YB"];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
     return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + " " + sizes[i];
   };
@@ -138,7 +139,7 @@ const ProductAdd = () => {
     <React.Fragment>
       <div className="page-content">
         <Container fluid>
-          <BreadCrumb title="Add Product" pageTitle="Products" />
+          <BreadCrumb title="Ürün Ekle" pageTitle="Ürünler" />
           <Form onSubmit={validation.handleSubmit}>
             <Row>
               <Col lg={8}>
@@ -153,7 +154,7 @@ const ProductAdd = () => {
                             type="text"
                             className="form-control"
                             id="product_name"
-                            placeholder="Enter product name"
+                            placeholder="Ürün adını girin"
                             {...validation.getFieldProps('product_name')}
                             invalid={validation.touched.product_name && validation.errors.product_name}
                           />
@@ -169,7 +170,7 @@ const ProductAdd = () => {
                             type="text"
                             className="form-control"
                             id="product_code"
-                            placeholder="Enter product code"
+                            placeholder="Ürün kodunu girin"
                             {...validation.getFieldProps('product_code')}
                             invalid={validation.touched.product_code && validation.errors.product_code}
                           />
@@ -185,6 +186,7 @@ const ProductAdd = () => {
                           <Label htmlFor="description" className="form-label">Ürün Açıklaması</Label>
                           <CKEditor
                             editor={ClassicEditor}
+                            config={{language:'tr'}}
                             data={validation.values.description}
                             onChange={(event, editor) => {
                               validation.setFieldValue('description', editor.getData());
@@ -270,7 +272,7 @@ const ProductAdd = () => {
                             type="number"
                             className="form-control"
                             id="purchase_price_excl_vat"
-                            placeholder="Enter purchase price"
+                            placeholder="Alış fiyatını girin"
                             {...validation.getFieldProps('purchase_price_excl_vat')}
                             invalid={validation.touched.purchase_price_excl_vat && validation.errors.purchase_price_excl_vat}
                           />
@@ -286,7 +288,7 @@ const ProductAdd = () => {
                             type="number"
                             className="form-control"
                             id="purchase_price_incl_vat"
-                            placeholder="Enter purchase price"
+                            placeholder="Alış fiyatını girin"
                             {...validation.getFieldProps('purchase_price_incl_vat')}
                             invalid={validation.touched.purchase_price_incl_vat && validation.errors.purchase_price_incl_vat}
                           />
@@ -304,7 +306,7 @@ const ProductAdd = () => {
                             type="number"
                             className="form-control"
                             id="sales_price_excl_vat"
-                            placeholder="Enter sales price"
+                            placeholder="Satış fiyatını girin"
                             {...validation.getFieldProps('sales_price_excl_vat')}
                             invalid={validation.touched.sales_price_excl_vat && validation.errors.sales_price_excl_vat}
                           />
@@ -320,7 +322,7 @@ const ProductAdd = () => {
                             type="number"
                             className="form-control"
                             id="sales_price_incl_vat"
-                            placeholder="Enter sales price"
+                            placeholder="Satış fiyatını girin"
                             {...validation.getFieldProps('sales_price_incl_vat')}
                             invalid={validation.touched.sales_price_incl_vat && validation.errors.sales_price_incl_vat}
                           />
@@ -343,7 +345,7 @@ const ProductAdd = () => {
                         type="number"
                         className="form-control"
                         id="stock_quantity"
-                        placeholder="Enter stock quantity"
+                        placeholder="Stok miktarını girin"
                         {...validation.getFieldProps('stock_quantity')}
                         invalid={validation.touched.stock_quantity && validation.errors.stock_quantity}
                       />
@@ -362,7 +364,7 @@ const ProductAdd = () => {
                         type="number"
                         className="form-control"
                         id="kdv_vat_rate"
-                        placeholder="Enter VAT rate"
+                        placeholder="KDV oranını girin"
                         {...validation.getFieldProps('kdv_vat_rate')}
                         invalid={validation.touched.kdv_vat_rate && validation.errors.kdv_vat_rate}
                       />
@@ -415,7 +417,7 @@ const ProductAdd = () => {
                         className="form-control"
                         id="additional_information"
                         rows="3"
-                        placeholder="Enter additional information"
+                        placeholder="Ek bilgileri girin"
                         {...validation.getFieldProps('additional_information')}
                       />
                     </div>

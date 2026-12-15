@@ -1,6 +1,6 @@
 {
   "name": "reform-frontend",
-  "version": "1.0.3-alpha.1",
+  "version": "1.1.0",
   "private": true,
   "dependencies": {
     "@ckeditor/ckeditor5-build-classic": "^40.2.0",
@@ -34,6 +34,8 @@
     "chart.js": "^4.4.1",
     "cleave.js": "^1.6.0",
     "dayjs": "^1.11.13",
+    "decimal.js": "10.4.3",
+    "dejavu-fonts-ttf": "2.37.3",
     "dompurify": "^3.1.6",
     "echarts": "^5.4.3",
     "echarts-for-react": "^3.0.2",
@@ -58,7 +60,6 @@
     "moment": "^2.29.4",
     "nouislider-react": "^3.4.1",
     "pdfjs-dist": "^3.4.120",
-    "pocketbase": "^0.21.5",
     "prismjs": "^1.29.0",
     "quill": "^1.3.7",
     "react": "^18.2.0",
@@ -144,5 +145,6 @@
     "@types/react-bootstrap-table2-paginator": "^2.1.2",
     "@types/react-bootstrap-table2-toolkit": "^2.1.7",
     "babel-eslint": "^10.1.0"
-  }
+  },
+  "proxy": "http://127.0.0.1:8787"
 }

@@ -92,15 +92,15 @@ const SearchOption = () => {
 
     return (
         <div className="search-box dropdown">
-            <form className="app-search d-none d-md-block">
+            <form className="app-search" onSubmit={e=>e.preventDefault()}>
                 <div className="position-relative">
                     <Input
                         type="text"
                         className="form-control"
-                        placeholder="Ara... (müşteriler, ürünler, teklifler)"
+                        placeholder="Panelde ara…" aria-label="Panelde ara"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        onClick={() => setShowResults(true)}
+                        onClick={() => setShowResults(Boolean(searchQuery))} onKeyDown={e => { if(e.key === "Escape") setShowResults(false); }}
                     />
                     <span className="mdi mdi-magnify search-widget-icon"></span>
                     {searchQuery && (

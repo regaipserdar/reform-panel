@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import Footer from './Footer';
 import withRouter from '../Components/Common/withRouter';
 
 //redux
@@ -26,8 +27,9 @@ const NonAuthLayout = ({ children }) => {
         };
     }, [layoutModeType]);
     return (
-        <div>
+        <div className="reform-public">
             {children}
+            <Footer />
         </div>
     );
 };

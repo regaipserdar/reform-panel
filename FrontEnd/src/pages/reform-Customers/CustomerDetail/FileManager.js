@@ -40,7 +40,7 @@ const FileManager = ({
   onDelete,
   dropzoneText = "Dosyaları buraya sürükleyin veya yüklemek için tıklayın",
   allowedFileTypes = [...SUPPORTED_FORMATS.images, ...SUPPORTED_FORMATS.documents, ...SUPPORTED_FORMATS.others],
-  maxFileSize = 10 * 1024 * 1024,
+  maxFileSize = 5 * 1024 * 1024,
   multiple = true
 }) => {
   const [uploadProgress, setUploadProgress] = useState({});
@@ -128,7 +128,7 @@ const FileManager = ({
       setExcelData(jsonData);
     } catch (error) {
       console.error('Excel preview error:', error);
-      setError('Failed to load Excel preview');
+      setError('Excel önizlemesi yüklenemedi.');
     }
   };
 
@@ -187,7 +187,7 @@ const FileManager = ({
       }
     } catch (error) {
       console.error('Upload error:', error);
-      setError(`File upload error: ${error.message}`);
+      setError(`Dosya yüklenemedi. ${error.message}`);
       tempFiles.forEach(({ file }) => {
         setUploadProgress(prev => ({ ...prev, [file.name]: 0 }));
       });
@@ -204,11 +204,11 @@ const FileManager = ({
     if (!url) {
       return (
         <Modal isOpen={!!previewFile} toggle={() => setPreviewFile(null)} size="lg">
-          <ModalHeader toggle={() => setPreviewFile(null)}>Error</ModalHeader>
+          <ModalHeader toggle={() => setPreviewFile(null)}>Hata</ModalHeader>
           <ModalBody>
             <div className="text-center p-5">
               <FiFile size={48} className="text-danger" />
-              <p className="mt-3">Failed to generate file preview URL</p>
+              <p className="mt-3">Önizleme bağlantısı oluşturulamadı.</p>
             </div>
           </ModalBody>
         </Modal>
@@ -258,7 +258,7 @@ const FileManager = ({
                     </table>
                   </div>
                 ) : (
-                  <div className="text-center p-5">Loading Excel data...</div>
+                  <div className="text-center p-5">Excel verileri yükleniyor…</div>
                 )}
               </div>
             )}
@@ -266,9 +266,9 @@ const FileManager = ({
             {!['image', 'pdf', 'excel'].includes(type) && (
               <div className="text-center p-5">
                 <FiFile size={48} />
-                <p className="mt-3">Preview not available for this file type</p>
+                <p className="mt-3">Bu dosya türü için önizleme yok.</p>
                 <a href={url} target="_blank" rel="noopener noreferrer" className="btn btn-primary mt-2">
-                  Open File
+                  Dosyayı aç
                 </a>
               </div>
             )}

@@ -1,0 +1,166 @@
+.reform-dashboard {
+  --ink: #1b2b46;
+  --secondary: #52647e;
+  --line: #e3e8f0;
+  --accent: #244eb0;
+  --wash: #f6f9ff;
+  --blue: #224db1;
+  --blue-bg: #e9f0ff;
+  --green: #08684d;
+  --green-bg: #def6ed;
+  --amber: #924a05;
+  --amber-bg: #fff1d2;
+  --red: #aa2637;
+  --red-bg: #ffe8ec;
+  --violet: #6240ad;
+  --violet-bg: #f0ebff;
+}
+[data-bs-theme="dark"] .reform-dashboard {
+  --ink: #edf3ff;
+  --secondary: #bdcadd;
+  --line: #384453;
+  --accent: #abcaff;
+  --wash: #263345;
+  --blue: #b7ceff;
+  --blue-bg: #253f67;
+  --green: #92ebce;
+  --green-bg: #143f39;
+  --amber: #ffda92;
+  --amber-bg: #4d381e;
+  --red: #ffb1ba;
+  --red-bg: #502732;
+  --violet: #d3baff;
+  --violet-bg: #40335d;
+}
+.reform-dashboard .card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 2px 6px rgba(20, 45, 80, .035);
+}
+.reform-dashboard .card-title,
+.reform-dashboard .metric-total,
+.reform-dashboard .quote-title h5,
+.reform-dashboard .quote-heading h4 { color: var(--ink); }
+.reform-dashboard .metric-label { color: var(--secondary); font-size: 13px; margin-bottom: 5px; }
+.reform-dashboard .metric-icon, .quote-icon, .quote-state {
+  color: var(--tone);
+  background: var(--tint);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.metric-icon { width: 46px; height: 46px; border-radius: 13px; }
+.metric-primary, .quote-draft { --tone: var(--blue); --tint: var(--blue-bg); }
+.metric-success, .quote-approved { --tone: var(--green); --tint: var(--green-bg); }
+.metric-info { --tone: var(--violet); --tint: var(--violet-bg); }
+.metric-warning, .quote-pending { --tone: var(--amber); --tint: var(--amber-bg); }
+.quote-cancelled { --tone: var(--red); --tint: var(--red-bg); }
+.quote-neutral { --tone: var(--secondary); --tint: var(--wash); }
+.quote-heading, .quote-title, .quote-meta, .quote-actions, .quote-actions a, .quote-heading button {
+  display: flex;
+  align-items: center;
+}
+.quote-heading { padding: 17px 21px; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); }
+.quote-heading h4 { font-size: 17px; font-weight: 600; margin: 0; }
+.quote-heading button, .quote-actions a { gap: 6px; font-size: 13px; font-weight: 500; color: var(--accent); }
+.quote-heading button { background: var(--wash); border: 1px solid var(--line); padding: 6px 11px; border-radius: 8px; }
+.quote-heading button:hover, .quote-heading button:focus-visible { background: var(--blue-bg); border-color: var(--accent); }
+.quote-list { padding: 0; margin: 0; list-style: none; max-height: 620px; overflow: auto; }
+.quote-row { display: grid; grid-template-columns: auto 1fr auto; gap: 15px; padding: 19px 21px; color: var(--secondary); }
+.quote-row + .quote-row { border-top: 1px solid var(--line); }
+.quote-row:last-child { border-radius: 0 0 12px 12px; }
+.quote-row:hover, .quote-row:focus-within { background: var(--wash); }
+.quote-icon { height: 42px; width: 42px; border-radius: 12px; font-size: 22px; }
+.quote-body { min-width: 0; overflow-wrap: anywhere; }
+.quote-title { flex-wrap: wrap; gap: 6px 10px; }
+.quote-title h5 { margin: 0; font-size: 15px; line-height: 1.45; font-weight: 600; }
+.quote-state { font-size: 11.5px; border-radius: 6px; padding: 3px 8px; font-weight: 600; }
+.quote-customer { margin: 5px 0 7px; font-size: 13px; }
+.quote-customer strong { font-weight: 600; color: var(--ink); white-space: nowrap; }
+.quote-customer span { margin: 0 4px; }
+.quote-meta { flex-wrap: wrap; gap: 6px 0; font-size: 12px; }
+.quote-meta span + span { margin-left: 10px; padding-left: 10px; border-left: 1px solid var(--line); }
+.quote-actions { flex-direction: column; justify-content: space-between; align-items: end; gap: 8px; font-size: 12px; }
+.quote-actions a:hover { color: var(--accent); text-decoration: underline; }
+.reform-dashboard .server-status { color: var(--green); background: var(--green-bg); }
+.reform-dashboard .server-status.offline { color: var(--red); background: var(--red-bg); }
+.reform-dashboard .server-status.checking { color: var(--secondary); background: var(--wash); }
+.reform-dashboard .upcoming-scheduled .flatpickr-calendar { width: 100%; }
+@media (max-width: 600px) {
+  .quote-heading, .quote-row { padding: 15px; }
+  .quote-row { grid-template-columns: auto 1fr; gap: 10px; }
+  .quote-actions { grid-column: 2; flex-direction: row; align-items: center; flex-wrap: wrap; }
+  .quote-icon { width: 34px; height: 34px; font-size: 18px; }
+  .quote-heading h4 { font-size: 15px; }
+  .quote-heading button { flex-shrink: 0; }
+}
+.reform-dashboard {--gap: clamp(14px,1.55vw,24px)}
+.overview-title {display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;gap:12px}
+.overview-title p {margin:5px 0 0;color:var(--secondary);font-size:13px}
+.overview-title .new-quote {display:inline-flex;align-items:center;gap:8px;white-space:nowrap;box-shadow:0 2px 3px #254fc11c;line-height:20px}
+.new-quote i {font-size:19px}
+.overview-stats {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gap);margin-bottom:var(--gap)}
+.metric-card {display:flex;align-items:center;gap:14px;background:var(--paper);border:1px solid var(--border);padding:21px 18px;border-radius:13px;transition:border-color .15s,box-shadow .15s}
+.metric-card:hover {border-color:var(--tone);box-shadow:0 4px 12px #20396a0d}
+.metric-card .metric-icon {font-size:23px}
+.metric-card .metric-label {display:block;font-weight:500;line-height:1.3}
+.metric-card .metric-total {display:block;font-size:26px;line-height:1.1;letter-spacing:-.03em}
+.overview-columns {display:grid;grid-template-columns:minmax(0,1fr) clamp(284px,28%,370px);gap:var(--gap);align-items:start}
+.overview-columns>* {min-width:0}
+.panel-main .quote-updates .quote-heading h4 {font-size:17px}
+.reform-dashboard .quote-row {padding:19px 20px}
+.reform-dashboard .quote-state {font-size:12px}
+.reform-dashboard .quote-list {max-height:665px}
+.agenda-heading {display:flex;align-items:center;gap:4px;padding:17px 18px 12px}
+.agenda-heading h2 {margin:0 auto 0 0;font-size:16px;font-weight:650}
+.panel-agenda button {border:0;background:transparent;color:var(--ink);display:grid;place-items:center;position:relative;border-radius:8px;padding:0}
+.agenda-heading button {height:29px;width:29px;border:1px solid var(--line);font-size:17px}
+.panel-agenda button:hover {background:var(--blue-bg);color:var(--blue)}
+.month-grid {display:grid;grid-template-columns:repeat(7,1fr);justify-items:center;gap:3px 0;padding:0 13px 15px}
+.month-grid span {font-size:11.5px;color:var(--secondary);font-weight:550;line-height:26px}
+.month-grid button {width:100%;max-width:35px;height:32px;font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
+.month-grid .marked:after {content:"";position:absolute;bottom:2px;height:4px;width:4px;background:var(--blue);border-radius:50%}
+.month-grid button[aria-current] {background:var(--blue-bg);color:var(--blue);font-weight:700}
+.month-grid button[aria-pressed=true],.month-grid:not(:has([aria-pressed=true])) button[aria-current] {background:#2857c9;color:#fff}
+.month-grid button[aria-pressed=true]:after,.month-grid:not(:has([aria-pressed=true])) button[aria-current]:after {background:#fff}
+.agenda-events {padding:17px 18px 12px;border-top:1px solid var(--line)}
+.agenda-events h3 {margin:0 0 10px;font-size:15px;font-weight:650}
+.agenda-events p {color:var(--secondary);font-size:13px;margin:12px 0}
+.agenda-item {display:flex;align-items:center;gap:12px;padding:8px 0;color:var(--ink)}
+.agenda-item:hover strong {color:var(--accent)}
+.agenda-item time {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:41px;height:44px;background:var(--blue-bg);color:var(--blue);border-radius:9px;font-size:11px;line-height:1.1;font-weight:550;flex:none}
+.agenda-item time b {font-size:16px}
+.agenda-item div {min-width:0}
+.agenda-item strong,.agenda-item small {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.agenda-item small {color:var(--secondary);font-size:12px;margin-top:3px}
+.agenda-item strong {font-weight:600;font-size:14px}
+.agenda-link {border-top:1px solid var(--line);font-size:13px;color:var(--accent);display:flex;align-items:center;justify-content:center;gap:7px;min-height:48px;font-weight:600;border-radius:0 0 12px 12px}
+.agenda-link:hover {background:var(--wash);color:var(--accent)}
+@media(max-width:1210px){
+  .metric-card {padding:17px 13px;gap:10px}
+  .metric-card .metric-icon {width:37px;height:37px;font-size:19px;border-radius:10px}
+  .metric-card .metric-total {font-size:23px}
+  .metric-card .metric-label {font-size:12px}
+  .reform-dashboard .quote-row {gap:11px;padding:17px 15px}
+  .quote-heading {padding:15px}
+  .quote-icon {width:36px;height:36px;font-size:20px}
+  .quote-title {gap:6px}
+  .quote-meta {font-size:11.5px}
+  .quote-meta span+span {margin-left:7px;padding-left:7px}
+}
+@media(min-width:900px) and (max-width:1000px),(min-width:730px) and (max-width:805px) {
+  .quote-row {grid-template-columns:auto 1fr}
+  .quote-actions {grid-column:2;flex-direction:row;align-items:center}
+  .metric-card {flex-direction:column;align-items:start}
+}
+@media(max-width:729px){
+  .overview-stats {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .overview-columns {grid-template-columns:1fr}
+  .overview-columns .card {margin:0}
+  .metric-card {padding:14px 10px}
+  .overview-title .new-quote {font-size:13px}
+  .overview-title p {font-size:12px}
+  .month-grid button {height:37px}
+}
+@media(max-width:390px){.metric-card .metric-label {font-size:11px}.metric-card .metric-icon {width:30px;height:32px}.quote-meta span:last-child{display:none}}

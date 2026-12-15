@@ -54,7 +54,7 @@ const FullScreenDropdown = () => {
     return (
         <React.Fragment>
             <div className="ms-1 header-item d-none d-sm-flex">
-                <button
+                <button aria-label="Tam ekranı aç veya kapat"
                     onClick={toggleFullscreen}
                     type="button"
                     className="btn btn-icon btn-topbar btn-ghost-secondary rounded-circle"

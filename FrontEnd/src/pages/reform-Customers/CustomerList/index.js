@@ -4,7 +4,6 @@ import {
   Row,
   Col,
   Card,
-  CardHeader,
   CardBody,
   Input,
   Button,
@@ -15,15 +14,12 @@ import {
   DropdownToggle,
   DropdownMenu,
   DropdownItem,
-  Pagination,
-  PaginationItem,
-  PaginationLink,
   Modal,
   ModalBody,
   ModalFooter
 } from "reactstrap";
 import { Link, useNavigate } from "react-router-dom";
-import Select from "react-select";
+import Select from '../../../Components/Common/TurkishSelect';
 import { usePocketBase } from "../../../PocketBaseContext";
 import BreadCrumb from "../../../Components/Common/BreadCrumb";
 import DeleteModal from "../../../Components/Common/DeleteModal";
@@ -37,7 +33,7 @@ const truncateText = (text, maxLength = 50) => {
 };
 
 const CustomerList = () => {
-  document.title = "Customers | Reform Panel";
+  document.title = "Müşteriler | Reform Panel";
   const pb = usePocketBase();
   const navigate = useNavigate();
   const [customers, setCustomers] = useState([]);
@@ -46,9 +42,12 @@ const CustomerList = () => {
   const [deleteModal, setDeleteModal] = useState(false);
   const [bulkDeleteModal, setBulkDeleteModal] = useState(false);
   const [customerToDelete, setCustomerToDelete] = useState(null);
+  const [expanded, setExpanded] = useState(false);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
   const [filters, setFilters] = useState({
     search: "",
-    kurumsallik: "",
+    kurumsallik: new URLSearchParams(window.location.search).get("type")==="kurumsal" ? "kurumsal" : "",
     personnel: "",
   });
   const [sortField, setSortField] = useState("created");
@@ -57,20 +56,15 @@ const CustomerList = () => {
   const [alert, setAlert] = useState({ show: false, color: "", message: "" });
 
   useEffect(() => {
-    fetchCustomers();
     fetchPersonnel();
   }, []);
-
-  useEffect(() => {
-    debouncedFetchCustomers();
-  }, [filters, sortField, sortOrder]);
 
   const fetchCustomers = async () => {
     try {
       setLoading(true);
       let filter = "";
       if (filters.search) {
-        filter += `(name ~ "${filters.search}" || customer_brand_description ~ "${filters.search}")`;
+        filter += `(name ~ ${JSON.stringify(filters.search)} || customer_brand_description ~ ${JSON.stringify(filters.search)})`;
       }
       if (filters.kurumsallik) {
         filter += filter ? ` && ` : '';
@@ -81,11 +75,13 @@ const CustomerList = () => {
         filter += `customer_contact ?~ "${filters.personnel}"`;
       }
 
-      const resultList = await pb.collection('customers').getList(1, 50, {
+      const resultList = await pb.collection('customers').getList(page, 25, {
         sort: `${sortOrder === "desc" ? "-" : ""}${sortField}`,
         expand: 'customer_contact',
         filter: filter,
       });
+      setTotal(resultList.totalItems);
+      if (page > 1 && !resultList.items.length) setPage(Math.max(1,resultList.totalPages));
       setCustomers(resultList.items);
       setLoading(false);
     } catch (error) {
@@ -94,7 +90,12 @@ const CustomerList = () => {
     }
   };
 
-  const debouncedFetchCustomers = useCallback(debounce(fetchCustomers, 300), [filters, sortField, sortOrder]);
+  const debouncedFetchCustomers = useCallback(debounce(fetchCustomers, 220), [filters, sortField, sortOrder, page]);
+
+  useEffect(() => {
+    debouncedFetchCustomers();
+    return () => debouncedFetchCustomers.cancel();
+  }, [debouncedFetchCustomers]);
 
   const fetchPersonnel = async () => {
     try {
@@ -108,6 +109,8 @@ const CustomerList = () => {
   };
 
   const handleFilterChange = (filterName, value) => {
+    setPage(1);
+    setSelectedCustomers([]);
     setFilters(prev => ({ ...prev, [filterName]: value }));
   };
 
@@ -184,29 +187,27 @@ const CustomerList = () => {
   return (
     <div className="page-content">
       <Container fluid>
-        <BreadCrumb title="Müşteri Listesi" pageTitle="Müşteriler" />
+        <BreadCrumb title="Müşteriler" pageTitle="Müşteriler" />
         {alert.show && (
           <UncontrolledAlert color={alert.color} toggle={closeAlert}>
             {alert.message}
           </UncontrolledAlert>
         )}
         <Row>
-          <Col lg={3}>
+          <Col xs={12}>
             <Card>
-              <CardHeader>
-                <h4 className="card-title mb-0">Filtreler</h4>
-              </CardHeader>
               <CardBody>
-                <div>
-                  <Input
-                    type="text"
-                    className="form-control"
-                    placeholder="Müşteri Ara..."
-                    value={filters.search}
-                    onChange={(e) => handleFilterChange("search", e.target.value)}
-                  />
-                </div>
-                <div className="mt-3">
+                <div className="records-tools">
+                  <div className="search-box">
+                      <Input
+                        type="text"
+                        className="form-control search"
+                        placeholder="Müşteri ara…"
+                        value={filters.search}
+                        onChange={(e) => handleFilterChange("search", e.target.value)}
+                      />
+                      <i className="ri-search-line search-icon"></i>
+                    </div>
                   <Select
                     value={filters.kurumsallik ? { value: filters.kurumsallik, label: filters.kurumsallik === 'kurumsal' ? 'Kurumsal' : 'Bireysel' } : null}
                     onChange={(selected) => handleFilterChange("kurumsallik", selected ? selected.value : "")}
@@ -215,13 +216,11 @@ const CustomerList = () => {
                       { value: "kurumsal", label: "Kurumsal" },
                       { value: "bireysel", label: "Bireysel" }
                     ]}
-                    placeholder="Müşteri Tipi Seç"
+                    placeholder="Müşteri tipi"
                     isClearable
                   />
-                </div>
-                <div className="mt-3">
                   <Select
-                    value={personnel.find(person => person.id === filters.personnel)}
+                    value={personnel.filter(p => p.id === filters.personnel).map(p=>({value:p.id,label:p.name+" "+p.surname}))[0] || null}
                     onChange={(selected) => handleFilterChange("personnel", selected ? selected.value : "")}
                     options={[
                       { value: "", label: "Tüm Personel" },
@@ -230,31 +229,10 @@ const CustomerList = () => {
                         label: `${person.name} ${person.surname}`
                       }))
                     ]}
-                    placeholder="Personel Seç"
+                    placeholder="İlgili kişi"
                     isClearable
                   />
-                </div>
-              </CardBody>
-            </Card>
-          </Col>
-          <Col lg={9}>
-            <Card>
-              <CardBody>
-                <div className="row mb-3">
-                  <div className="col-md-4">
-                    <div className="search-box">
-                      <Input
-                        type="text"
-                        className="form-control search"
-                        placeholder="Müşteri Ara..."
-                        value={filters.search}
-                        onChange={(e) => handleFilterChange("search", e.target.value)}
-                      />
-                      <i className="ri-search-line search-icon"></i>
-                    </div>
-                  </div>
-                  <div className="col-md-8 text-md-end">
-                    {selectedCustomers.length > 0 && (
+                  <div className="records-actions">{selectedCustomers.length > 0 && (
                       <>
                         <Button color="danger" className="me-2" onClick={() => setBulkDeleteModal(true)}>
                           <i className="ri-delete-bin-line align-bottom me-1"></i> Seçilenleri Sil
@@ -264,12 +242,11 @@ const CustomerList = () => {
                         </Button>
                       </>
                     )}
-                    <Link to="/reform-Customers/add" className="btn btn-success">
-                      <i className="ri-add-line align-bottom me-1"></i> Müşteri Ekle
-                    </Link>
-                  </div>
+                    <Link to="/reform-customers/add" className="btn btn-success">
+                      <i className="ri-add-line align-bottom me-1"></i> Müşteri ekle
+                    </Link></div>
                 </div>
-                <div className="table-responsive">
+                <div className={"table-responsive records-table customers-table"+(expanded?"":" brief")}>
                   <Table className="table-hover table-nowrap mb-0 align-middle">
                     <thead className="table-light text-muted">
                       <tr>
@@ -277,10 +254,10 @@ const CustomerList = () => {
                           <div className="form-check">
                             <Input
                               className="form-check-input"
-                              type="checkbox"
+                              type="checkbox" aria-label="Kayıt seç"
                               id="checkAll"
                               onChange={handleSelectAllCustomers}
-                              checked={selectedCustomers.length === customers.length}
+                              checked={selectedCustomers.length === customers.length && customers.length > 0}
                             />
                           </div>
                         </th>
@@ -301,7 +278,7 @@ const CustomerList = () => {
                             <div className="form-check">
                               <Input
                                 className="form-check-input"
-                                type="checkbox"
+                                type="checkbox" aria-label="Kayıt seç"
                                 onChange={() => handleSelectCustomer(customer.id)}
                                 checked={selectedCustomers.includes(customer.id)}
                               />
@@ -326,11 +303,11 @@ const CustomerList = () => {
                               {customer.kurumsallik === 'kurumsal' ? 'Kurumsal' : 'Bireysel'}
                             </span>
                           </td>
-                          <td>{new Date(customer.created).toLocaleDateString()}</td>
-                          <td>{new Date(customer.updated).toLocaleDateString()}</td>
+                          <td>{new Date(customer.created).toLocaleDateString('tr-TR')}</td>
+                          <td>{new Date(customer.updated).toLocaleDateString('tr-TR')}</td>
                           <td onClick={(e) => e.stopPropagation()}>
                             <UncontrolledDropdown>
-                              <DropdownToggle tag="button" className="btn btn-soft-secondary btn-sm">
+                              <DropdownToggle tag="button" aria-label="Kayıt işlemleri" className="btn btn-soft-secondary btn-sm">
                                 <i className="ri-more-fill" />
                               </DropdownToggle>
                               <DropdownMenu className="dropdown-menu-end">
@@ -355,17 +332,16 @@ const CustomerList = () => {
                     </tbody>
                   </Table>
                 </div>
-                <div className="row align-items-center mt-2 g-3 text-center text-sm-start">
-                  <div className="col-sm">
-                    <div className="text-muted">Showing <span className="fw-semibold">10</span> of <span className="fw-semibold">{customers.length}</span> Results</div>
-                  </div>
-                  <div className="col-sm-auto">
-                    <Pagination className="pagination-separated pagination-md justify-content-center justify-content-sm-start mb-0">
-                      <PaginationItem disabled><PaginationLink href="#">Önceki</PaginationLink></PaginationItem>
-                      <PaginationItem active><PaginationLink href="#">1</PaginationLink></PaginationItem>
-                      <PaginationItem disabled><PaginationLink href="#">Sonraki</PaginationLink></PaginationItem>
-                    </Pagination>
-                  </div>
+                <div className="records-foot">
+                  <span>{loading ? "Yükleniyor…" : total ? `${total} kayıt` : "Kayıt bulunamadı"}</span>
+                  <button className="btn btn-link btn-sm" onClick={()=>setExpanded(!expanded)} aria-pressed={expanded}>
+                    <i className="ri-layout-column-line me-1" />{expanded ? 'Özet görünüm' : 'Tüm sütunlar'}
+                  </button>
+                  {total>25 && <div>
+                    <button className="btn btn-light btn-sm" disabled={page<=1} onClick={()=>{setSelectedCustomers([]);setPage(page-1);}}>Önceki</button>
+                    <span className="mx-2">{page} / {Math.ceil(total/25)}</span>
+                    <button className="btn btn-light btn-sm" disabled={page*25>=total} onClick={()=>{setSelectedCustomers([]);setPage(page+1);}}>Sonraki</button>
+                  </div>}
                 </div>
               </CardBody>
             </Card>

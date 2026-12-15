@@ -1,0 +1,56 @@
+.quote-editor {
+  max-width: 1220px;
+  margin: auto;
+}
+.quote-editor .card-body {
+  padding: clamp(16px, 2vw, 28px);
+}
+.quote-editor .quote-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.quote-editor .quote-bar h4,
+.quote-editor h1 {
+  margin-bottom: 0;
+}
+.quote-editor label {
+  font-size: 13px;
+  font-weight: 500;
+  margin-bottom: 0;
+}
+.quote-editor label .form-control,
+.quote-editor label .form-select {
+  margin-top: 5px;
+}
+.quote-editor .quote-item {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--bs-border-color);
+}
+.quote-editor .quote-item:first-child {
+  padding-top: 0;
+}
+.quote-editor .btn {
+  white-space: nowrap;
+}
+.quote-editor fieldset {
+  min-width: 0;
+}
+.quote-editor td {
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 720px) {
+  .quote-editor .quote-actions-bar {
+    position: sticky;
+    top: 68px;
+    z-index: 12;
+    background: var(--bs-body-bg);
+    padding: 12px;
+    border-radius: 10px;
+    box-shadow: 0 2px 6px #17283d0a;
+  }
+}

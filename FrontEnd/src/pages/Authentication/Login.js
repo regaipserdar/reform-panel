@@ -1,6 +1,5 @@
 import React, { useEffect, useState, useContext } from 'react';
 import { Card, CardBody, Col, Container, Input, Label, Row, Button, Form, FormFeedback, Alert, Spinner } from 'reactstrap';
-// Removed ParticlesAuth import
 import { Link, useNavigate } from "react-router-dom";
 import * as Yup from "yup";
 import { useFormik } from "formik";
@@ -8,12 +7,10 @@ import { PocketBaseContext } from '../../PocketBaseContext';
 
 import logoLight from "../../assets/images/logo.png";
 
-// PocketBase kimlik doğrulama bileşeni
 const Login = () => {
-    document.title = "Login | Reform Panel";
+    document.title = "Giriş | Reform Panel";
     const pb = useContext(PocketBaseContext);
     const navigate = useNavigate();
-    const [userLogin, setUserLogin] = useState({ email: '', password: '' });
     const [passwordShow, setPasswordShow] = useState(false);
     const [loading, setLoading] = useState(false);
     const [errorMsg, setErrorMsg] = useState("");
@@ -36,20 +33,19 @@ const Login = () => {
     const validation = useFormik({
         enableReinitialize: true,
         initialValues: {
-            email: userLogin.email || "email@local.com",
-            password: userLogin.password || "test.test",
+            email: '',
+            password: '',
         },
         validationSchema: Yup.object({
-            email: Yup.string().required("Lütfen E-posta Adresinizi Girin").email("Geçerli bir e-posta adresi girin"),
-            password: Yup.string().required("Lütfen Şifrenizi Girin"),
+            email: Yup.string().required("E-posta adresinizi girin.").email("Geçerli bir e-posta adresi girin."),
+            password: Yup.string().required("Şifrenizi girin."),
         }),
         onSubmit: async (values) => {
             setLoading(true);
             setErrorMsg("");
             try {
-                const authData = await pb.collection('users').authWithPassword(values.email, values.password);
+                await pb.collection('users').authWithPassword(values.email, values.password);
                 setLoading(false);
-                console.log(authData);
                 navigate('/reform-dashboard');
             } catch (error) {
                 setLoading(false);
@@ -64,38 +60,28 @@ const Login = () => {
 
     return (
         <React.Fragment>
-            <div className="auth-page-content mt-lg-5">
+            <main className="flex-grow-1 d-flex align-items-center py-4">
                 <Container>
-                    <Row>
-                        <Col lg={12}>
-                            <div className="text-center mt-sm-5 mb-4 text-white-50">
-                                <div>
-                                    <Link to="/" className="d-inline-block auth-logo">
-                                        <img src={logoLight} alt="" height="175" />
-                                    </Link>
-                                </div>
-                                <p className="mt-3 fs-15 fw-medium">Reform Panel Dashboard</p>
-                            </div>
-                        </Col>
-                    </Row>
-
                     <Row className="justify-content-center">
-                        <Col md={8} lg={6} xl={5}>
-                            <Card className="mt-4">
-                                <CardBody className="p-4">
-                                    <div className="text-center mt-2">
-                                        <h5 className="text-primary">Hoş Geldiniz!</h5>
-                                        <p className="text-muted">Reform Panel'e devam etmek için giriş yapın.</p>
+                        <Col style={{ maxWidth: 470 }}>
+                            <Card className="mb-0 rounded-4 shadow-sm">
+                                <CardBody className="p-3 p-sm-4">
+                                    <div className="text-center">
+                                        <Link to="/" className="d-inline-flex align-items-center overflow-hidden bg-white rounded-3 mb-3" style={{ height: 80 }}>
+                                            <img src={logoLight} alt="Reform" height="140" />
+                                        </Link>
+                                        <h1 className="fs-20 fw-semibold">Reform Yönetim Paneli</h1>
+                                        <p className="text-muted mb-0">Devam etmek için hesabınıza giriş yapın.</p>
                                     </div>
                                     {errorMsg && (<Alert color="danger">{errorMsg}</Alert>)}
                                     <div className="p-2 mt-4">
-                                        <Form onSubmit={validation.handleSubmit} action="#">
+                                        <Form noValidate onSubmit={validation.handleSubmit} action="#">
                                             <div className="mb-3">
                                                 <Label htmlFor="email" className="form-label">E-posta</Label>
                                                 <Input
-                                                    name="email"
-                                                    className="form-control"
-                                                    placeholder="E-posta adresini girin"
+                                                    id="email" autoComplete="username" name="email"
+                                                    className="form-control py-2"
+                                                    placeholder="E-posta adresinizi girin"
                                                     type="email"
                                                     onChange={validation.handleChange}
                                                     onBlur={validation.handleBlur}
@@ -108,17 +94,14 @@ const Login = () => {
                                             </div>
 
                                             <div className="mb-3">
-                                                <div className="float-end">
-                                                    <Link to="/forgot-password" className="text-muted">Şifremi unuttum?</Link>
-                                                </div>
                                                 <Label className="form-label" htmlFor="password-input">Şifre</Label>
                                                 <div className="position-relative auth-pass-inputgroup mb-3">
                                                     <Input
-                                                        name="password"
+                                                        id="password-input" autoComplete="current-password" name="password"
                                                         value={validation.values.password || ""}
                                                         type={passwordShow ? "text" : "password"}
-                                                        className="form-control pe-5"
-                                                        placeholder="Şifre Girin"
+                                                        className="form-control py-2 pe-5"
+                                                        placeholder="Şifrenizi girin"
                                                         onChange={validation.handleChange}
                                                         onBlur={validation.handleBlur}
                                                         invalid={validation.touched.password && validation.errors.password}
@@ -127,9 +110,9 @@ const Login = () => {
                                                         <FormFeedback type="invalid">{validation.errors.password}</FormFeedback>
                                                     ) : null}
                                                     <button
-                                                        className="btn btn-link position-absolute end-0 top-0 text-decoration-none text-muted"
+                                                        className="btn btn-link position-absolute end-0 top-0 py-2 text-decoration-none text-muted"
                                                         type="button"
-                                                        id="password-addon"
+                                                        aria-label={passwordShow ? "Şifreyi gizle" : "Şifreyi göster"} id="password-addon"
                                                         onClick={() => setPasswordShow(!passwordShow)}
                                                     >
                                                         <i className="ri-eye-fill align-middle"></i>
@@ -137,15 +120,11 @@ const Login = () => {
                                                 </div>
                                             </div>
 
-                                            <div className="form-check">
-                                                <Input className="form-check-input" type="checkbox" value="" id="auth-remember-check" />
-                                                <Label className="form-check-label" htmlFor="auth-remember-check">Beni hatırla</Label>
-                                            </div>
 
                                             <div className="mt-4">
-                                                <Button color="success" disabled={loading} className="btn btn-success w-100" type="submit">
+                                                <Button color="primary" disabled={loading} className="w-100 py-2" type="submit">
                                                     {loading ? <Spinner size="sm" className='me-2'> Yükleniyor... </Spinner> : null}
-                                                    Giriş Yap
+                                                    Giriş yap
                                                 </Button>
                                             </div>
                                         </Form>
@@ -153,13 +132,10 @@ const Login = () => {
                                 </CardBody>
                             </Card>
 
-                            <div className="mt-4 text-center">
-                                <p className="mb-0">Hesabınız yok mu? <Link to="/register" className="fw-semibold text-primary text-decoration-underline"> Kaydol </Link> </p>
-                            </div>
                         </Col>
                     </Row>
                 </Container>
-            </div>
+            </main>
         </React.Fragment>
     );
 };

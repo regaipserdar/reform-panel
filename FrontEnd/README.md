@@ -1,22 +1,7 @@
-# Reform Panel Frontend
+# Reform Panel arayüzü
 
-React interface for the [Reform Panel](../README.md) operations dashboard.
+[Depo kökündeki kurulum](../README.md) React ve Worker bağımlılıklarını hazırlar. Üretim derlemesi için kök dizinde `npm run build` çalıştırın.
 
-## Development
+Yerel geliştirme sırasında Worker’ı kök dizinde `npm run dev` ile başlatın. Ayrı bir terminalde bu dizinden `npm start` çalıştırıldığında React geliştirme sunucusu API çağrılarını 127.0.0.1 üzerindeki 8787 numaralı bağlantı noktasına iletir.
 
-```sh
-npm ci
-npm start
-```
-
-The app uses Create React App. The development server normally opens on port 3000. Start and configure the PocketBase backend using the root README before testing data-dependent screens.
-
-## Scripts
-
-| Command | Purpose |
-| --- | --- |
-| `npm start` | Start the development server |
-| `npm run build` | Build the frontend into `build/` |
-| `npm test` | Run the existing test runner |
-
-The backend connection lives in [`src/PocketBaseContext.js`](src/PocketBaseContext.js). Original collection design notes are in [`docs/customer-services.md`](../docs/customer-services.md).
+`src/panelApi.js` aynı kaynaktan yapılan API çağrılarını ve dosya bağlantılarını yönetir. `PocketBaseContext.js` mevcut bileşenlerin beklediği isimleri korur. Etkin arayüzde PocketBase SDK veya ayrı bir PocketBase sunucusu kullanılmaz.

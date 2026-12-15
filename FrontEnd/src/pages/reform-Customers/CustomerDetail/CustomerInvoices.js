@@ -49,7 +49,7 @@ const CustomerQuotes = ({ pb, customerId }) => {
 
     // PocketBase bağlantısını kontrol ediyoruz
     if (!pb) {
-      setError('PocketBase bağlantısı bulunamadı');
+      setError('Panel sunucusuyla bağlantı kurulamadı');
       setLoading(false);
       return;
     }
