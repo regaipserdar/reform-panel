@@ -30,6 +30,27 @@
 .panel-shell a {text-decoration:none}
 .panel-shell :focus-visible {outline: 2px solid var(--focus);outline-offset: 3px}
 .panel-stage {margin-left:var(--side);min-width:0}
+.panel-stage, .reform-public {
+  display:flex;
+  flex-direction:column;
+  min-height:100vh;
+  min-height:100dvh;
+}
+.reform-footer {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px 16px;
+  padding:15px var(--gutter,20px);
+  border-top:1px solid var(--border,#dce2ed);
+  color:var(--sub,#55657e);
+  font-size:12px;
+}
+.reform-version {font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.reform-public .reform-footer {justify-content:center;border:0}
+[data-bs-theme="dark"] .reform-public .reform-footer {color:#bfcbdf}
+@media print {.reform-footer {display:none}}
 .panel-side {
   position:fixed;inset:0 auto 0 0;width:var(--side);z-index:1022;
   background:var(--paper);border-right:1px solid var(--border);
@@ -67,7 +88,7 @@
 .panel-account b,.panel-account img {display:grid;place-items:center;background:var(--active);color:var(--focus);font-weight:650;font-size:13px;width:36px;height:36px;border-radius:50%;object-fit:cover}
 .panel-account span {font-weight:600;max-width:150px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .panel-account small {display:block;color:var(--sub);font-weight:400;font-size:12px;margin-top:2px}
-.panel-main {max-width:1680px;margin:auto;padding:26px var(--gutter) 40px}
+.panel-main {flex:1 0 auto;width:100%;min-width:0;max-width:1680px;margin:0 auto;padding:26px var(--gutter) 40px}
 .panel-main .page-content {padding:0;min-height:0}
 .panel-main .page-content>.container-fluid {padding:0}
 .panel-main .page-title-box {background:none;border:0;box-shadow:none;padding:0;margin:0 0 22px}

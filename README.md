@@ -2,6 +2,30 @@
 
 Panel, Türkçe React arayüzünü ve API’yi aynı Cloudflare Worker üzerinden sunar. D1 iş kayıtlarını ve oturumları, R2 ise yüklenen dosyaları saklar. TCMB kurları Worker tarafından alınır. Go sunucusu ve PocketBase istemcisi çalıştırmaya gerek yoktur. Eski kaynak kodu `BackEnd/` altında karşılaştırma için korunmuştur.
 
+## Sürüm politikası
+
+**Her güncellemede ve hata düzeltmesinde sürüm numarasını artırın.** Bu kural arayüz, Worker, veritabanı ve yapılandırma değişiklikleri için geçerlidir. Sürümün kaynağı `FrontEnd/package.json` dosyasındaki `version` alanıdır. Giriş ekranı ve tüm panel sayfaları aynı alt bilgiyi kullanır.
+
+Değişikliğin kapsamına göre depo kökünde aşağıdaki komutlardan birini çalıştırın.
+
+| Değişiklik | Komut | Örnek |
+| --- | --- | --- |
+| Hata düzeltmesi veya küçük iyileştirme | `npm --prefix FrontEnd version patch --no-git-tag-version` | 1.1.0 → 1.1.1 |
+| Geriye uyumlu yeni özellik | `npm --prefix FrontEnd version minor --no-git-tag-version` | 1.1.0 → 1.2.0 |
+| Geriye uyumu bozan değişiklik | `npm --prefix FrontEnd version major --no-git-tag-version` | 1.1.0 → 2.0.0 |
+
+1. Sürüm geçmişinin başına yeni numarayı, tarihi ve değişikliklerin kısa özetini ekleyin.
+2. `FrontEnd/package.json`, `FrontEnd/package-lock.json` ve bu dosyayı değişikliklerle birlikte Git’e kaydedin.
+3. Yalnızca API değişse bile arayüzü yeniden derleyin. Testlerden sonra yayımlayın ve canlı sayfanın altındaki sürümü kontrol edin.
+
+### Sürüm geçmişi
+
+#### 1.1.0 — 15.12.2026
+
+- Panel Cloudflare Workers, D1 ve R2’ye taşındı. Türkçe arayüz ve yönetici üzerinden kullanıcı oluşturma eklendi.
+- Tekliflerde sürüm geçmişi, kayıtlı kurlar, tutar hesaplama ve Türkçe PDF oluşturma düzeltildi.
+- Giriş ekranının kontrastı iyileştirildi. Giriş ve panel sayfalarına ortak sürüm bilgisi eklendi.
+
 ## Yerel demo
 
 Node.js 22.19 veya üstünü kullanın. Depo kökünden çalıştırın.
@@ -50,5 +74,27 @@ npm run check
 ```
 
 Testler izole Workers ortamında çalışır. İkinci komut yerel paketleme kontrolüdür. Yapılandırmadaki D1 kimliği yer tutucudur. Uzak D1 ve R2 kaynakları tanımlanmadan ve güncel üretim yedeği doğrulanmadan bu dalı yayımlamayın. Yerel içe aktarma betiği uzak bağlantıları kapatır.
+
+## Mevcut Worker’ı güncelleme
+
+Yerel veriler ile canlı veriler ayrıdır. Yayın yapılandırması Git dışında tutulur. Yeni bir çalışma kopyasında veya `wrangler.jsonc` değiştiğinde aşağıdaki iki örnek değeri hedef Cloudflare hesabının ve mevcut `reform-panel` D1 veritabanının kimlikleriyle değiştirin. Hesapta `reform-panel-files` kovası da bulunmalıdır.
+
+```sh
+npx wrangler whoami
+CLOUDFLARE_ACCOUNT_ID=hesap_kimligi REFORM_D1_ID=veritabani_kimligi node scripts/production-config.mjs
+```
+
+Hedef hesabı ve veritabanını doğruladıktan sonra sürümü kontrol edin. Bekleyen şema değişiklikleri varsa yedeği doğruladıktan sonra uygulayın.
+
+```sh
+npm run build
+npm test
+npx wrangler deploy --dry-run --config .wrangler/publish.json
+npx wrangler d1 migrations list reform-panel --remote --config .wrangler/publish.json
+npx wrangler d1 migrations apply reform-panel --remote --config .wrangler/publish.json
+npx wrangler deploy --config .wrangler/publish.json
+```
+
+Bu işlem mevcut veritabanına bağlanır. Yerel kayıtları veya demo hesaplarını yüklemez. Yayın sonrasında `/api/health` yanıtını ve giriş ekranını kontrol edin.
 
 [Arayüz geliştirme](FrontEnd/README.md) · [Eski ürün modeli](docs/product-collections.md) · [İlişki notları](docs/customer-services.md)

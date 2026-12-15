@@ -1,6 +1,6 @@
 {
   "name": "reform-frontend",
-  "version": "1.0.3-alpha.1",
+  "version": "1.1.0",
   "private": true,
   "dependencies": {
     "@ckeditor/ckeditor5-build-classic": "^40.2.0",

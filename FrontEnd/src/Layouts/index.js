@@ -7,6 +7,7 @@ import { usePocketBase } from '../PocketBaseContext';
 import SearchOption from '../Components/Common/SearchOption';
 import FullScreenDropdown from '../Components/Common/FullScreenDropdown';
 import logo from '../assets/images/logo.png';
+import Footer from './Footer';
 import './panel.css';
 
 const groups = [
@@ -204,6 +205,7 @@ export default function Layout({ children }) {
           </div>
         </header>
         <main className="panel-main">{children}</main>
+        <Footer />
       </div>
     </div>
   );
