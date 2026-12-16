@@ -20,6 +20,11 @@ Değişikliğin kapsamına göre depo kökünde aşağıdaki komutlardan birini 
 
 ### Sürüm geçmişi
 
+#### 1.2.0 — 16.12.2026
+
+- Kullanıcı adı veya e-posta ile giriş desteği eklendi.
+- Geçici şifre atanmış hesaplar ilk girişte yeni şifre belirler. Bu işlem tamamlanana kadar panel kayıtlarına ve dosyalara erişim kapalıdır.
+
 #### 1.1.0 — 15.12.2026
 
 - Panel Cloudflare Workers, D1 ve R2’ye taşındı. Türkçe arayüz ve yönetici üzerinden kullanıcı oluşturma eklendi.
@@ -59,6 +64,8 @@ Güncellemelerden sonra sunucuyu başlatmadan önce tekrar `npm run db:local` ç
 - Gerçek verilerin bulunduğu `.wrangler/state` dizinini paylaşmayın. Test ve demo bu dizini kullanmaz.
 
 ## Kullanıcılar ve teklifler
+
+Geçici şifreyle giriş yapan kullanıcıların şifre belirleme oturumu 15 dakika sürer. Süre dolarsa tekrar giriş yapılabilir. Yeni şifre kaydedildiğinde geçici şifre ve o hesaba ait önceki oturumlar geçersiz olur. Mevcut hesapların şifreleri korunur.
 
 Yöneticiler **Yönetim → Kullanıcılar → Yeni kullanıcı** üzerinden hesap oluşturabilir. Aynı sayfaya profilden de ulaşılır. Kısıtlı kullanıcı sadece kendi profilini yönetir. Yönetici tüm iş kayıtlarına ve hesap oluşturma yetkisine erişir. Şifreler bcrypt ile saklanır.
 

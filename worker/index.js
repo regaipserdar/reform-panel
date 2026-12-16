@@ -1,6 +1,6 @@
 import { schema } from './schema.js';
 import { HttpError, check, json } from './common.js';
-import { login, logout, session, profile, listUsers, createUser } from './auth.js';
+import { login, logout, session, profile, listUsers, createUser, firstPassword } from './auth.js';
 import { readRecords } from './query.js';
 import { download, writeRecord } from './write.js';
 import { currency, currencyTable } from './rates.js';
@@ -21,6 +21,8 @@ async function route(req, env) {
   const user = await session(req, db);
   if (method === 'GET' && path === '/api/session') return json({ user });
   check(user, 401, 'Lütfen giriş yapın.');
+  if (method === 'POST' && path === '/api/first-password') return firstPassword(req, db, user);
+  check(!user.mustChangePassword, 403, 'Devam etmek için geçici şifrenizi değiştirin.');
   const self = path === '/api/collections/users/records/' + user.id;
   if (self && method === 'GET') return json(user);
   if (self && method === 'PATCH') return profile(req, db, user);

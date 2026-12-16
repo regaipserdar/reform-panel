@@ -308,3 +308,54 @@ test('invoice identities, stale saves and simultaneous versions are protected', 
   assert.deepEqual(res.map((r) => r.status).sort(), [200, 409]);
   assert.equal((await send(edit)).status, 'Onaylandı');
 });
+
+test('temporary admin must change password before accessing any records, including the user list', async () => {
+  const { DB } = await app.getWorker().getEnv();
+  await DB.prepare(
+    "INSERT INTO users (id,name,email,username,password,role,mustChangePassword) SELECT 'initial','First','first@example.test','first',password,'admin',1 FROM users WHERE id='viewer'",
+  ).run();
+  const credentials = { identity: 'First', password };
+  const response = await call(signIn, 'POST', credentials, null);
+  const initial = await response.json();
+  assert.equal(initial.mustChangePassword, true);
+  assert(!('password' in initial));
+  const limited = response.headers.get('set-cookie').split(';')[0];
+  const duplicate = (await call(signIn, 'POST', { identity: initial.email, password }, null))
+    .headers.get('set-cookie').split(';')[0];
+  assert.equal((await send('/api/session', 'GET', null, limited)).user.mustChangePassword, true);
+  for (const path of [endpoint('users'), endpoint('invoices'), '/api/files/test/test/test', endpoint('users') + '/initial']) {
+    await call(path, 'GET', null, limited, 403);
+  }
+  await call(endpoint('users'), 'POST', {}, limited, 403);
+  await call(endpoint('users') + '/initial', 'PATCH', { mustChangePassword: false, name: 'changed' }, limited, 403);
+  const path = '/api/first-password';
+  const next = crypto.randomUUID();
+  const valid = { password: next, passwordConfirm: next };
+  await call(path, 'POST', valid, null, 401);
+  await call(path, 'POST', valid, cookie, 403);
+  for (const value of ['short', password, 'ş'.repeat(37)]) {
+    await call(path, 'POST', { password: value, passwordConfirm: value }, limited, 400);
+  }
+  await call(path, 'POST', { ...valid, passwordConfirm: 'different' }, limited, 400);
+  await call(endpoint('users'), 'GET', null, limited, 403);
+  const changed = await call(path, 'POST', valid, limited);
+  const updated = await changed.json();
+  assert.equal(updated.mustChangePassword, false);
+  assert.equal(updated.name, 'First');
+  assert(!('password' in updated));
+  const full = changed.headers.get('set-cookie').split(';')[0];
+  assert.notEqual(full, limited);
+  for (const old of [duplicate, limited]) {
+    await call(endpoint('users'), 'GET', null, old, 401);
+    await call(path, 'POST', valid, old, 401);
+  }
+  await call(path, 'POST', valid, full, 403);
+  await call(signIn, 'POST', credentials, null, 401);
+  const again = await send(signIn, 'POST', { identity: 'first', password: next }, null);
+  assert.equal(again.mustChangePassword, false);
+  const { items } = await send(endpoint('users'), 'GET', null, full);
+  const all = await DB.prepare('SELECT count(*) AS total FROM users').first();
+  assert.equal(items.length, all.total);
+  assert(items.some((item) => item.username === 'first' && item.role === 'admin'));
+  assert(items.every((item) => !('password' in item)));
+});

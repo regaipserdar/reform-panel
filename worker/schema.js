@@ -168,6 +168,7 @@ export const schema = {
     id: '_pb_users_auth_',
     fields: {
       password: { type: 'password', required: true },
+      mustChangePassword: { type: 'bool' },
       email: { type: 'email' },
       emailVisibility: { type: 'bool' },
       verified: { type: 'bool' },

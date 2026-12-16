@@ -8,14 +8,14 @@ const digest = async (token) => {
   return Array.from(new Uint8Array(bytes), (x) => x.toString(16).padStart(2, '0')).join('');
 };
 
-function cookie(req, token) {
+function cookie(req, token, lifetime = TTL) {
   const secure = new URL(req.url).protocol === 'https:' ? '; Secure' : '';
   return {
     'Set-Cookie':
       'reform_session=' +
       token +
       '; Path=/api; HttpOnly; SameSite=Strict; Max-Age=' +
-      (token ? TTL : 0) +
+      (token ? lifetime : 0) +
       secure,
   };
 }
@@ -66,20 +66,53 @@ export async function login(req, db) {
     .first();
   check(attempt.attempts <= 10, 429, 'Çok fazla deneme. Birkaç dakika sonra tekrar deneyin.');
   const row = await db
-    .prepare('SELECT * FROM users WHERE email=? COLLATE NOCASE')
+    .prepare(identity.includes('@')
+      ? 'SELECT * FROM users WHERE email=? COLLATE NOCASE'
+      : 'SELECT * FROM users WHERE username=? COLLATE NOCASE')
     .bind(identity.trim())
     .first();
   const valid = await compare(
     password,
     row?.password || '$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy',
   );
-  check(valid && row, 401, 'E-posta veya şifre hatalı.');
+  check(valid && row, 401, 'Giriş bilgileri hatalı.');
   const token = crypto.randomUUID() + crypto.randomUUID();
-  await db.batch([
+  const lifetime = row.mustChangePassword ? 900 : TTL;
+  // A concurrent password change must invalidate a login still comparing the old hash.
+  const [, issued] = await db.batch([
     db.prepare('DELETE FROM login_attempts WHERE ip=?').bind(ip),
-    db.prepare('INSERT INTO sessions VALUES (?,?,?)').bind(await digest(token), row.id, time + TTL),
+    db.prepare('INSERT INTO sessions SELECT ?,id,? FROM users WHERE id=? AND password=?')
+      .bind(await digest(token), time + lifetime, row.id, row.password),
   ]);
-  return json(record('users', row), cookie(req, token));
+  check(issued.meta.changes === 1, 401, 'Lütfen yeniden giriş yapın.');
+  return json(record('users', row), cookie(req, token, lifetime));
+}
+
+export async function firstPassword(req, db, user) {
+  check(user.mustChangePassword, 403, 'Bu hesap için ilk giriş işlemi gerekmiyor.');
+  const { password, passwordConfirm } = await readBody(req);
+  check(typeof password === 'string' && password.length >= 10 && password.length <= 72 && !truncates(password),
+    400, 'Şifre en az 10 karakter ve en fazla 72 bayt olmalı.');
+  check(password === passwordConfirm, 400, 'Şifreler eşleşmiyor.');
+  const row = await db.prepare('SELECT password FROM users WHERE id=? AND mustChangePassword=1')
+    .bind(user.id).first();
+  check(row, 401, 'Lütfen yeniden giriş yapın.');
+  check(!(await compare(password, row.password)), 400, 'Yeni şifre geçici şifreden farklı olmalı.');
+  const next = await hash(password, 10);
+  const token = crypto.randomUUID() + crypto.randomUUID();
+  // Only the session that completed this change may receive a full session.
+  const [changed] = await db.batch([
+    db.prepare(
+      'UPDATE users SET password=?,mustChangePassword=0,updated=? WHERE id=? AND mustChangePassword=1 AND password=? ' +
+      'AND EXISTS (SELECT 1 FROM sessions WHERE user_id=users.id AND digest=? AND expires>?) RETURNING *',
+    ).bind(next, new Date().toISOString(), user.id, row.password, await currentDigest(req), now()),
+    db.prepare('DELETE FROM sessions WHERE user_id=? AND EXISTS (SELECT 1 FROM users WHERE id=? AND password=?)')
+      .bind(user.id, user.id, next),
+    db.prepare('INSERT INTO sessions SELECT ?,id,? FROM users WHERE id=? AND password=?')
+      .bind(await digest(token), now() + TTL, user.id, next),
+  ]);
+  check(changed.results.length === 1, 401, 'Lütfen yeniden giriş yapın.');
+  return json(record('users', changed.results[0]), cookie(req, token));
 }
 
 export async function profile(req, db, user) {

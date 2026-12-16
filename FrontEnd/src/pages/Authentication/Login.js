@@ -17,7 +17,7 @@ const Login = () => {
 
     useEffect(() => {
         if (pb?.authStore?.isValid) {
-            navigate('/reform-dashboard');
+            navigate(pb.authStore.model.mustChangePassword ? '/first-password' : '/reform-dashboard', { replace: true });
         }
     }, [pb, navigate]);
 
@@ -33,20 +33,20 @@ const Login = () => {
     const validation = useFormik({
         enableReinitialize: true,
         initialValues: {
-            email: '',
+            identity: '',
             password: '',
         },
         validationSchema: Yup.object({
-            email: Yup.string().required("E-posta adresinizi girin.").email("Geçerli bir e-posta adresi girin."),
+            identity: Yup.string().trim().required("Kullanıcı adınızı veya e-posta adresinizi girin."),
             password: Yup.string().required("Şifrenizi girin."),
         }),
         onSubmit: async (values) => {
             setLoading(true);
             setErrorMsg("");
             try {
-                await pb.collection('users').authWithPassword(values.email, values.password);
+                await pb.collection('users').authWithPassword(values.identity, values.password);
                 setLoading(false);
-                navigate('/reform-dashboard');
+                navigate(pb.authStore.model.mustChangePassword ? '/first-password' : '/reform-dashboard', { replace: true });
             } catch (error) {
                 setLoading(false);
                 if (error.data?.message) {
@@ -77,19 +77,19 @@ const Login = () => {
                                     <div className="p-2 mt-4">
                                         <Form noValidate onSubmit={validation.handleSubmit} action="#">
                                             <div className="mb-3">
-                                                <Label htmlFor="email" className="form-label">E-posta</Label>
+                                                <Label htmlFor="identity" className="form-label">Kullanıcı adı veya e-posta</Label>
                                                 <Input
-                                                    id="email" autoComplete="username" name="email"
+                                                    id="identity" autoComplete="username" name="identity" autoCapitalize="none" spellCheck={false}
                                                     className="form-control py-2"
-                                                    placeholder="E-posta adresinizi girin"
-                                                    type="email"
+                                                    placeholder="Kullanıcı adınız veya e-posta adresiniz"
+                                                    type="text"
                                                     onChange={validation.handleChange}
                                                     onBlur={validation.handleBlur}
-                                                    value={validation.values.email || ""}
-                                                    invalid={validation.touched.email && validation.errors.email}
+                                                    value={validation.values.identity || ""}
+                                                    invalid={validation.touched.identity && validation.errors.identity}
                                                 />
-                                                {validation.touched.email && validation.errors.email ? (
-                                                    <FormFeedback type="invalid">{validation.errors.email}</FormFeedback>
+                                                {validation.touched.identity && validation.errors.identity ? (
+                                                    <FormFeedback type="invalid">{validation.errors.identity}</FormFeedback>
                                                 ) : null}
                                             </div>
 

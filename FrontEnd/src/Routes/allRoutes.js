@@ -25,6 +25,7 @@ import Suppliers from '../pages/reform-Suppliers/SupplierList';
 import SupplierDetail from '../pages/reform-Suppliers/SupplierDetail';
 import ServiceDetail from '../pages/ServiceDetail';
 
+import FirstPassword from '../pages/Authentication/FirstPassword';
 import Users from '../pages/Users';
 
 const authProtectedRoutes = [
@@ -65,7 +66,7 @@ const authProtectedRoutes = [
 ];
 
 const publicRoutes = [
-  // Authentication Routes - Only login/logout kept
+  { path: "/first-password", component: <FirstPassword /> },
   { path: "/login", component: <Login /> },
   { path: "/logout", component: <Logout /> },
   { path: "/", exact: true, component: <Navigate to="/login" /> },
