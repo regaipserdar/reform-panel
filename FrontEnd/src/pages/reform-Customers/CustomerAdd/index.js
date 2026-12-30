@@ -1,3 +1,4 @@
+import {mayRead} from '../../../access';
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -34,6 +35,7 @@ const AddCustomer = () => {
   }, []);
 
   const fetchPersonnel = async () => {
+    if(!mayRead(pb,'personnel'))return;
     try {
       const resultList = await pb.collection('personel').getList(1, 50, {
         sort: 'name',

@@ -13,7 +13,7 @@ const list = (x) => (Array.isArray(x) ? x : []);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 export function openQuote(row = null) {
-  const company = row?.expand?.customer;
+  const company = row?.expand?.customer || (row?.customer?{id:row.customer,name:'Kayıtlı müşteri'}:null);
   const savedPeople = list(row?.contacts_info);
   const contacts = (row?.selected_contacts || []).map(
     (id) =>

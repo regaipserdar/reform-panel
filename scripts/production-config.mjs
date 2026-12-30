@@ -20,6 +20,8 @@ config.assets.directory = fromTarget(config.assets.directory);
 config.d1_databases[0].database_id = database;
 config.d1_databases[0].migrations_dir = fromTarget('migrations');
 config.workers_dev = true;
+if (process.env.TURNSTILE_SITE_KEY) config.vars = { ...config.vars, TURNSTILE_SITE_KEY: process.env.TURNSTILE_SITE_KEY };
+if (!config.vars?.TURNSTILE_SITE_KEY) console.warn('TURNSTILE_SITE_KEY eksik. Canlı giriş için site key ve TURNSTILE_SECRET_KEY ayarlayın (docs/turnstile.md).');
 mkdirSync(dirname(target), { recursive: true });
 writeFileSync(target, JSON.stringify(config, null, 2) + '\n', { mode: 0o600 });
 console.log('Yayın yapılandırması .wrangler/publish.json dosyasına yazıldı.');

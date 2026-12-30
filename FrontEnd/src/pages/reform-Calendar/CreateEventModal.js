@@ -1,9 +1,12 @@
+import {optionalList,mayRead,mayWrite} from '../../access';
 import React, { useState, useEffect, useCallback } from 'react';
 import { Modal, ModalHeader, ModalBody, Form, FormFeedback, Input, Label, Row, Col, Button } from 'reactstrap';
 import { useFormik } from "formik";
 import * as Yup from "yup";
 import Flatpickr from "react-flatpickr";
 import Select from '../../Components/Common/TurkishSelect';
+import QuickCreateSelect from '../../Components/Common/QuickCreateSelect';
+import { eventDates } from './events.mjs';
 
 const eventTypeOptions = [
   { value: 'Rapor', label: 'Rapor' },
@@ -27,15 +30,16 @@ const CreateEventModal = ({ isOpen, toggle, selectedEvent, onEventAdded, pb }) =
   });
   const [dateRange, setDateRange] = useState([new Date(), new Date()]);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState('');
 
   const fetchRelatedData = useCallback(async () => {
     setIsLoading(true);
     try {
       const [customerRecords, serviceRecords, productRecords, invoiceRecords] = await Promise.all([
-        pb.collection('customers').getFullList(),
-        pb.collection('services').getFullList(),
-        pb.collection('products').getFullList(),
-        pb.collection('invoices').getFullList(),
+        optionalList(pb,'customers'),
+        optionalList(pb,'services'),
+        optionalList(pb,'products'),
+        optionalList(pb,'invoices'),
       ]);
 
       setRelatedData({
@@ -45,7 +49,7 @@ const CreateEventModal = ({ isOpen, toggle, selectedEvent, onEventAdded, pb }) =
         invoices: invoiceRecords.map(invoice => ({ value: invoice.id, label: invoice.title || invoice.name || "İsimsiz Teklif" })),
       });
     } catch (error) {
-      console.error("Error fetching related data:", error);
+      setError(error.message);
     } finally {
       setIsLoading(false);
     }
@@ -70,6 +74,7 @@ const CreateEventModal = ({ isOpen, toggle, selectedEvent, onEventAdded, pb }) =
       description: "",
       location: "",
       status: "Planlandı",
+      cancellation_reason:"",
       customer_id: null,
       service_id: null,
       product_id: null,
@@ -80,8 +85,8 @@ const CreateEventModal = ({ isOpen, toggle, selectedEvent, onEventAdded, pb }) =
       try {
         const eventData = {
           ...values,
-          start_date: selectedEvent ? selectedEvent.start.toISOString() : dateRange[0].toISOString(),
-          end_date: selectedEvent ? selectedEvent.end.toISOString() : dateRange[1].toISOString(),
+          ...eventDates(dateRange),
+          description: values.description.trim() || values.title.trim(),
           event_type: values.event_type.map(type => type.value),
           customer_id: values.customer_id ? [values.customer_id.value] : [],
           service_id: values.service_id ? [values.service_id.value] : [],
@@ -94,7 +99,7 @@ const CreateEventModal = ({ isOpen, toggle, selectedEvent, onEventAdded, pb }) =
         toggle();
         onEventAdded();
       } catch (error) {
-        console.error("Error saving event:", error);
+        setError(error.message);
       }
       setSubmitting(false);
     },
@@ -105,17 +110,18 @@ const CreateEventModal = ({ isOpen, toggle, selectedEvent, onEventAdded, pb }) =
   }
 
   return (
-    <Modal isOpen={isOpen} toggle={toggle} centered size="lg">
-      <ModalHeader toggle={toggle} tag="h5" className="p-3 bg-info-subtle modal-title">
+    <Modal isOpen={isOpen} toggle={toggle} centered size="lg" className="planning-modal schedule-event-modal">
+      <ModalHeader toggle={toggle} tag="h5" className="schedule-modal-header">
         Etkinlik Oluştur
       </ModalHeader>
       <ModalBody>
+        {error && <p role="alert" className="alert alert-danger">{error}</p>}
         <Form onSubmit={formik.handleSubmit}>
           <Row>
             <Col md={6}>
               <div className="mb-3">
-                <Label className="form-label">Etkinlik Adı</Label>
-                <Input
+                <Label className="form-label" htmlFor="create-event-title">Etkinlik Adı</Label>
+                <Input id="create-event-title"
                   name="title"
                   type="text"
                   {...formik.getFieldProps('title')}
@@ -128,8 +134,8 @@ const CreateEventModal = ({ isOpen, toggle, selectedEvent, onEventAdded, pb }) =
             </Col>
             <Col md={6}>
               <div className="mb-3">
-                <Label className="form-label">Etkinlik Tipi</Label>
-                <Select
+                <Label className="form-label" htmlFor="create-event-event_type">Etkinlik Tipi</Label>
+                <Select inputId="create-event-event_type"
                   isMulti
                   name="event_type"
                   options={eventTypeOptions}
@@ -144,8 +150,8 @@ const CreateEventModal = ({ isOpen, toggle, selectedEvent, onEventAdded, pb }) =
           <Row>
             <Col md={12}>
               <div className="mb-3">
-                <Label>Etkinlik Tarihi</Label>
-                <Flatpickr
+                <Label htmlFor="create-event-date">Etkinlik Tarihi</Label>
+                <Flatpickr id="create-event-date"
                   className="form-control"
                   options={{
                     mode: "range",
@@ -162,8 +168,8 @@ const CreateEventModal = ({ isOpen, toggle, selectedEvent, onEventAdded, pb }) =
           <Row>
             <Col md={6}>
               <div className="mb-3">
-                <Label className="form-label">Açıklama</Label>
-                <Input
+                <Label className="form-label" htmlFor="create-event-description">Açıklama</Label>
+                <Input id="create-event-description"
                   type="textarea"
                   rows="3"
                   {...formik.getFieldProps('description')}
@@ -172,8 +178,8 @@ const CreateEventModal = ({ isOpen, toggle, selectedEvent, onEventAdded, pb }) =
             </Col>
             <Col md={6}>
               <div className="mb-3">
-                <Label className="form-label">Konum</Label>
-                <Input
+                <Label className="form-label" htmlFor="create-event-location">Konum</Label>
+                <Input id="create-event-location"
                   name="location"
                   type="text"
                   {...formik.getFieldProps('location')}
@@ -184,22 +190,22 @@ const CreateEventModal = ({ isOpen, toggle, selectedEvent, onEventAdded, pb }) =
           <Row>
             <Col md={6}>
               <div className="mb-3">
-                <Label className="form-label">Durum</Label>
-                <Input
+                <Label className="form-label" htmlFor="create-event-status">Durum</Label>
+                <Input id="create-event-status"
                   type="select"
                   name="status"
                   {...formik.getFieldProps('status')}
                 >
                   <option value="Planlandı">Planlandı</option>
-                  <option value="Tamamlandı">Tamamlandı</option>
+                  <option value="Devam Ediyor">Devam Ediyor</option><option value="Bekliyor">Bekliyor</option><option value="Gecikti">Gecikti</option><option value="Tamamlandı">Tamamlandı</option>
                   <option value="İptal Edildi">İptal Edildi</option>
                 </Input>
               </div>
             </Col>
             <Col md={6}>
               <div className="mb-3">
-                <Label className="form-label">Müşteri</Label>
-                <Select
+                <Label className="form-label" htmlFor="create-event-customer_id">Müşteri</Label>
+                <QuickCreateSelect pb={pb} kind="customers" isDisabled={formik.isSubmitting || !mayRead(pb,'customers')} inputId="create-event-customer_id"
                   name="customer_id"
                   options={relatedData.customers}
                   className="basic-single"
@@ -214,8 +220,8 @@ const CreateEventModal = ({ isOpen, toggle, selectedEvent, onEventAdded, pb }) =
           <Row>
             <Col md={3}>
               <div className="mb-3">
-                <Label className="form-label">Hizmet</Label>
-                <Select
+                <Label className="form-label" htmlFor="create-event-service_id">Hizmet</Label>
+                <QuickCreateSelect pb={pb} kind="services" isDisabled={formik.isSubmitting || !mayRead(pb,'calendar')} inputId="create-event-service_id"
                   name="service_id"
                   options={relatedData.services}
                   className="basic-single"
@@ -228,8 +234,8 @@ const CreateEventModal = ({ isOpen, toggle, selectedEvent, onEventAdded, pb }) =
             </Col>
             <Col md={3}>
               <div className="mb-3">
-                <Label className="form-label">Ürün</Label>
-                <Select
+                <Label className="form-label" htmlFor="create-event-product_id">Ürün</Label>
+                <QuickCreateSelect pb={pb} kind="products" isDisabled={formik.isSubmitting || !mayRead(pb,'products')} inputId="create-event-product_id"
                   name="product_id"
                   options={relatedData.products}
                   className="basic-single"
@@ -242,8 +248,8 @@ const CreateEventModal = ({ isOpen, toggle, selectedEvent, onEventAdded, pb }) =
             </Col>
             <Col md={3}>
               <div className="mb-3">
-                <Label className="form-label">Teklif</Label>
-                <Select
+                <Label className="form-label" htmlFor="create-event-invoice_id">Teklif</Label>
+                <Select isDisabled={formik.isSubmitting || !mayRead(pb,'invoices')} inputId="create-event-invoice_id"
                   name="invoice_id"
                   options={relatedData.invoices}
                   className="basic-single"
@@ -255,10 +261,11 @@ const CreateEventModal = ({ isOpen, toggle, selectedEvent, onEventAdded, pb }) =
               </div>
             </Col>
           </Row>
+          {formik.values.status === 'İptal Edildi' && <div className="mb-3"><Label htmlFor="new-event-cancel-reason">İptal nedeni</Label><Input id="new-event-cancel-reason" type="textarea" maxLength={1000} {...formik.getFieldProps('cancellation_reason')}/></div>}
           <Row className="mt-2">
             <Col xs={12}>
               <div className="d-flex gap-2 justify-content-end">
-                <Button type="submit" color="success">
+                <Button type="submit" color="success" disabled={formik.isSubmitting}>
                   Etkinlik Oluştur
                 </Button>
               </div>

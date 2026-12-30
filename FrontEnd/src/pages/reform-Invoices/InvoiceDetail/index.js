@@ -1,3 +1,6 @@
+import {isAdmin} from '../../../domain/access.mjs';
+import QuoteWorkOrder from '../../work-orders/QuoteWorkOrder';
+import {mayWrite} from '../../../access';
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Modal, ModalHeader, ModalBody, ModalFooter } from 'reactstrap';
@@ -5,6 +8,8 @@ import { usePocketBase } from '../../../PocketBaseContext';
 import GetProducts from './GetProducts';
 import GetCustomerInfo from './GetCustomerInfo';
 import GetAndSelectNotes from './GetAndSelectNotes';
+import useQuoteNotePolicy from './useQuoteNotePolicy';
+import {noteSnapshot} from '../../../domain/quoteNotes.mjs';
 import { loadRates } from './currencyUtils';
 import {
   openQuote,
@@ -30,6 +35,8 @@ export default function InvoiceDetail({ readOnly = false }) {
 
 function Editor({ id, readOnly }) {
   const pb = usePocketBase();
+  const canEdit=mayWrite(pb,'invoices');
+  readOnly=readOnly || !canEdit;
   const navigate = useNavigate();
   const [row, setRow] = useState(null);
   const [draft, setDraft] = useState(() => (id ? null : openQuote()));
@@ -48,10 +55,15 @@ function Editor({ id, readOnly }) {
   const [recipient, setRecipient] = useState('');
   const [note, setNote] = useState('');
   const [proposed, setProposed] = useState(null);
+  const [audit, setAudit] = useState([]);
+  const [restore, setRestore] = useState(null);
+  const noteLibrary=useQuoteNotePolicy(pb,!id,setDraft);
+  const requiredNotes=id?(row?.required_notes || []):(noteLibrary.policy?.items.filter(item=>item.is_required).map(noteSnapshot) || []);
 
   async function refreshHistory(record) {
     try {
       setHistory(await historyFor(pb, record));
+      setAudit((await pb.send(`/api/invoices/${record.id}/audit`)).items);
       setHistoryError('');
     } catch (e) {
       setHistoryError(e.message);
@@ -111,6 +123,8 @@ function Editor({ id, readOnly }) {
   const amount = pricing.totals[draft.currency];
   const bulletin = rates?.bulletinNo || row?.exchange_rate_bulletin_no;
   const archived = !draft.products.length && pricing.locked;
+  const latest = history[0];
+  const locked = !!row && (row.archived || (latest && latest.id !== row.id));
   const changeStatus = (status) => {
     if (!row) {
       update({ status });
@@ -131,7 +145,7 @@ function Editor({ id, readOnly }) {
     }
   };
   async function save(asVersion = false) {
-    if (guard.current || loadingRate) return;
+    if (!canEdit || guard.current || loadingRate || noteLibrary.blocked) return;
     guard.current = true;
     setBusy(true);
     setError('');
@@ -139,6 +153,7 @@ function Editor({ id, readOnly }) {
     try {
       const next = asVersion ? { ...draft, status: pending } : draft;
       let data = serializeQuote(next, row);
+      if(!row)data.note_policy_revision=noteLibrary.policy.revision;
       if (asVersion) data = revision(row, data, await historyFor(pb, row), note, pb.authStore.model.id);
       const collection = pb.collection('invoices');
       const saved = asVersion || !row ? await collection.create(data) : await collection.update(row.id, data);
@@ -158,6 +173,17 @@ function Editor({ id, readOnly }) {
       setBusy(false);
     }
   }
+  async function restoreVersion() {
+    if (guard.current) return;
+    guard.current = true; setBusy(true); setError('');
+    try {
+      const saved = await pb.send(`/api/invoices/${restore.id}/rollback`, { method: 'POST', body: {
+        expectedLatestId: latest.id, expectedUpdated: latest.updated, note,
+      } });
+      navigate(invoicePath + 'detail/' + saved.id);
+    } catch (e) { setError(e.message); }
+    finally { guard.current = false; setBusy(false); }
+  }
   async function refreshRates() {
     setLoadingRate(true);
     setRateError('');
@@ -173,6 +199,7 @@ function Editor({ id, readOnly }) {
     }
   }
   async function download() {
+    if(noteLibrary.blocked)return;
     setError('');
     setBusy(true);
     try {
@@ -187,11 +214,11 @@ function Editor({ id, readOnly }) {
   }
   const controls = (
     <div className="d-flex flex-wrap gap-2">
-      {readOnly ? (
+      {readOnly && canEdit && !locked ? (
         <Link to={invoicePath + 'detail/' + id} className="btn btn-primary">
           Düzenle
         </Link>
-      ) : (
+      ) : !readOnly && !locked ? (
         <>
           {row && (
             <button
@@ -206,18 +233,18 @@ function Editor({ id, readOnly }) {
               Yeni sürüm
             </button>
           )}
-          <button className="btn btn-primary" disabled={busy || loadingRate} onClick={() => save()}>
+          <button className="btn btn-primary" disabled={busy || loadingRate || noteLibrary.blocked} onClick={() => save()}>
             Kaydet
           </button>
         </>
-      )}
-      <button className="btn btn-light" disabled={busy} onClick={download}>
+      ) : null}
+      <button className="btn btn-light" disabled={busy || noteLibrary.blocked} onClick={download}>
         <i className="ri-file-pdf-line me-1" />
         PDF indir
       </button>
       <button
         className="btn btn-light"
-        disabled={busy}
+        disabled={busy || noteLibrary.blocked}
         onClick={() => {
           try {
             serializeQuote(draft, row);
@@ -272,8 +299,11 @@ function Editor({ id, readOnly }) {
         </div>
         {controls}
       </div>
-      {!mail && !pending && feedback}
-      {readOnly ? (
+      {!mail && !pending && !restore && feedback}
+      {row && <QuoteWorkOrder pb={pb} invoice={row}/>}
+      {row && isAdmin(pb.authStore.model) && <div className="mb-3"><Link className="btn btn-light" to={"/reform-accounting?tab=cost&invoice="+row.id}>Alış–satış maliyet tablosu ↗</Link></div>}
+      {locked && <p className="alert alert-info">{row.archived ? 'Bu teklif arşivde. Düzenlemek için teklif listesinden arşivden çıkarın.' : 'Geçmiş sürüm görüntüleniyor. Bu içeriğe dönmek için sürüm geçmişindeki geri dönüş işlemini kullanın.'}</p>}
+      {readOnly || locked ? (
         <Preview draft={draft} pricing={pricing} />
       ) : (
         <fieldset disabled={busy}>
@@ -351,6 +381,7 @@ function Editor({ id, readOnly }) {
                 {rateError}
               </p>
             )}
+            {rates?.stale && <p role="alert" className="alert alert-warning">TCMB'nin son bülteni dört günden eski. Hesaplamadan önce bülten tarihini kontrol edin.</p>}
             {bulletin && (
               <p className="text-muted">
                 Bülten {bulletin} · {dateText(rates?.date || row?.exchange_rate_date)}
@@ -375,7 +406,7 @@ function Editor({ id, readOnly }) {
               )
             )}
           </section>
-          <GetAndSelectNotes value={draft.notes} onChange={(notes) => update({ notes })} />
+          <GetAndSelectNotes value={draft.notes} onChange={(notes) => update({ notes })} library={noteLibrary} required={requiredNotes} />
         </fieldset>
       )}
       {row && (
@@ -396,6 +427,7 @@ function Editor({ id, readOnly }) {
                   <th>Durum</th>
                   <th>Sürüm notu</th>
                   <th>Teklif tarihi</th>
+                  <th>Geri dönüş</th>
                 </tr>
               </thead>
               <tbody>
@@ -408,6 +440,7 @@ function Editor({ id, readOnly }) {
                     <td>{item.status || '—'}</td>
                     <td>{item.version_note || '—'}</td>
                     <td>{dateText(item.invoice_date)}</td>
+                    <td>{canEdit && !row.archived && latest && item.id !== latest.id && <button className="btn btn-sm btn-outline-primary" disabled={busy} onClick={() => { setRestore(item); setNote('V' + item.version + ' içeriğine geri dönüş'); setError(''); }}>Bu sürüme dön</button>}</td>
                   </tr>
                 ))}
               </tbody>
@@ -415,6 +448,15 @@ function Editor({ id, readOnly }) {
           </div>
         </section>
       )}
+      {!!audit.length && <section className="card card-body"><h4>İşlem kayıtları</h4><ul className="list-unstyled mb-0">{audit.map((entry) => <li key={entry.id} className="border-bottom py-2">
+        <strong>{({ 'invoice.data-repair': 'Eski kayıt düzeltmesi', 'invoice.create': 'Teklif oluşturuldu', 'invoice.update': 'Teklif düzenlendi', 'invoice.version': 'Yeni sürüm', 'invoice.rollback': 'Önceki sürüme geri dönüş', 'invoice.archive': 'Arşivlendi', 'invoice.unarchive': 'Arşivden çıkarıldı', 'invoice.trash': 'Çöp kutusuna taşındı', 'invoice.restore': 'Çöp kutusundan geri alındı' })[entry.action] || entry.action}</strong>
+        {' · '}{entry.name || entry.username || 'Kullanıcı'}{' · '}{new Date(entry.created).toLocaleString('tr-TR')}
+        {entry.details.note && <p className="mb-0">{entry.details.note}</p>}
+      </li>)}</ul></section>}
+      <Modal isOpen={!!restore} toggle={busy ? undefined : () => setRestore(null)}><ModalHeader>Önceki sürüme dön</ModalHeader><ModalBody>
+        <p>V{restore?.version} içeriği yeni bir sürüm olarak kaydedilecek. Mevcut sürümler korunacak. Yüklenmiş raporlar özgün sürümlerinde kalacak.</p>
+        <label className="d-block">Geri dönüş notu<textarea className="form-control" value={note} onChange={(e) => setNote(e.target.value)} /></label>{feedback}
+      </ModalBody><ModalFooter><button className="btn btn-light" disabled={busy} onClick={() => setRestore(null)}>Vazgeç</button><button className="btn btn-primary" disabled={busy || !note.trim()} onClick={restoreVersion}>Yeni sürüm olarak geri dön</button></ModalFooter></Modal>
       <Modal isOpen={pending !== null} toggle={closeRevision}>
         <ModalHeader toggle={closeRevision} closeAriaLabel="Kapat">
           Yeni sürüm oluştur

@@ -1,3 +1,4 @@
+import {optionalList,mayRead,mayWrite} from '../../../access';
 import React, { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
 import {
@@ -28,7 +29,7 @@ const CustomerPersonnel = ({ pb, customerId, isEditing }) => {
         setLoading(true);
         
         // Fetch personnel list
-        const allPersonnel = await pb.collection('personel').getFullList({
+        const allPersonnel = await optionalList(pb,'personel',{
           sort: 'name'
         });
   
@@ -52,6 +53,7 @@ const CustomerPersonnel = ({ pb, customerId, isEditing }) => {
   }, [customerId, pb]);
 
   const handlePersonnelChange = async (selected) => {
+    if(!mayWrite(pb,'customers') || !mayRead(pb,'personnel'))return;
     try {
       const selectedIds = selected ? selected.map(option => option.value) : [];
       await pb.collection('customers').update(customerId, {
@@ -95,7 +97,7 @@ const CustomerPersonnel = ({ pb, customerId, isEditing }) => {
           </Alert>
         )}
 
-        {isEditing ? (
+        {isEditing && mayWrite(pb,'customers') && mayRead(pb,'personnel') ? (
           <Select
             isMulti
             value={options.filter(option => selectedIds.includes(option.value))}

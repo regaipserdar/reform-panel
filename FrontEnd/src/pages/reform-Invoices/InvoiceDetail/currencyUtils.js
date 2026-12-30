@@ -9,5 +9,5 @@ export async function loadRates(pb) {
       throw Error('Eksik kur bilgisi.');
     currencies[code] = { forexBuying, forexSelling };
   }
-  return { date: data.date, bulletinNo: data.bulletinNo, currencies };
+  return { date: data.date, bulletinNo: data.bulletinNo, currencies, stale: data.stale, fetchedAt: data.fetchedAt };
 }

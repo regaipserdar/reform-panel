@@ -1,0 +1,8 @@
+import React,{useRef,useState} from 'react';
+import {Modal,ModalHeader,ModalBody,ModalFooter} from 'reactstrap';
+export default function AssignRole({pb,user,roles,onClose,onSaved}){
+ const [role,setRole]=useState(user.role),[busy,setBusy]=useState(false),[error,setError]=useState('');const pending=useRef(false);
+ const close=()=>{if(!pending.current)onClose();};
+ async function save(){if(pending.current)return;pending.current=true;setBusy(true);setError('');try{onSaved(await pb.send('/api/admin/users/'+user.id+'/role',{method:'PATCH',body:{role,expectedUpdated:user.updated}}));}catch(e){setError(e.message);}finally{pending.current=false;setBusy(false);}}
+ return <Modal isOpen toggle={close} labelledBy="assign-role-title"><ModalHeader id="assign-role-title" toggle={close}>Kullanıcı rolünü değiştir</ModalHeader><ModalBody>{error && <p role="alert" className="alert alert-danger">{error}</p>}<p><strong>{user.name || user.username}</strong> · {user.username}</p><label className="w-100">Rol<select className="form-select mt-2" value={role} disabled={busy} onChange={e=>setRole(e.target.value)}>{roles.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label><p className="small text-muted mt-3 mb-0">Rol değişikliği kullanıcının erişebildiği kayıtları ve işlemleri değiştirir. Yeni isteklerde geçerli olur.</p></ModalBody><ModalFooter><button className="btn btn-light" disabled={busy} onClick={close}>Vazgeç</button><button className="btn btn-primary" disabled={busy || role===user.role} onClick={save}>{busy?'Kaydediliyor…':'Rolü kaydet'}</button></ModalFooter></Modal>;
+}

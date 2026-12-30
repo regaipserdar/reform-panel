@@ -42,7 +42,19 @@ async function bulletin() {
     cf: { cacheEverything: true, cacheTtl: 300 },
   }).catch(() => null);
   check(res?.ok, 502, 'TCMB verisi alınamadı');
-  return res.text();
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let bytes = 0, xml = '';
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      bytes += value.byteLength;
+      check(bytes <= 1024 * 1024, 502, 'TCMB bülteni beklenen boyutu aşıyor.');
+      xml += decoder.decode(value, { stream: true });
+    }
+    return xml + decoder.decode();
+  } finally { await reader.cancel().catch(() => {}); }
 }
 
 export async function currency(code, full) {
@@ -69,6 +81,19 @@ export function quotationRates(xml) {
   return values;
 }
 
+export function rateFreshness(date, now = Date.now()) {
+  const parts = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(date);
+  check(parts, 502, 'TCMB bülten tarihi geçersiz.');
+  const [, month, day, year] = parts;
+  const iso = `${year}-${month}-${day}`;
+  const stamp = Date.parse(iso + 'T00:00:00Z');
+  check(Number.isFinite(stamp) && new Date(stamp).toISOString().slice(0, 10) === iso, 502, 'TCMB bülten tarihi geçersiz.');
+  const ageDays = Math.floor((now - stamp) / 86400000);
+  check(ageDays >= -1, 502, 'TCMB bülten tarihi gelecekte.');
+  return { bulletinDate: iso, ageDays: Math.max(0, ageDays), stale: ageDays > 4 };
+}
+
 export async function currencyTable() {
-  return json(quotationRates(await bulletin()));
+  const table = quotationRates(await bulletin());
+  return json({ ...table, ...rateFreshness(table.date), fetchedAt: new Date().toISOString() });
 }

@@ -1,0 +1,26 @@
+.purchase-history-heading { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:18px; }
+.purchase-history-heading h3 { font-size:17px; margin-bottom:5px; }
+.purchase-history-heading p { color:var(--bs-secondary-color); font-size:12px; margin:0; }
+.purchase-history-tabs { display:flex; gap:6px; border-bottom:1px solid var(--bs-border-color); margin-bottom:14px; }
+.purchase-history-tabs button { border:0; border-bottom:2px solid transparent; background:transparent; color:var(--bs-secondary-color); padding:10px 12px; font-size:12px; }
+.purchase-history-tabs button[aria-selected=true] { border-color:var(--bs-primary); color:var(--bs-primary); font-weight:600; }
+.purchase-table { font-size:12px; min-width:690px; }
+.purchase-table th { font-size:11px; color:var(--bs-secondary-color); white-space:normal; }
+.purchase-table td { min-width:90px; vertical-align:top; }
+.purchase-table td:first-child { min-width:150px; }
+.purchase-table small { display:block; font-size:10px; margin-top:5px; color:var(--bs-secondary-color); overflow-wrap:anywhere; }
+.purchase-difference strong,.purchase-difference span { display:block; }
+.purchase-difference.higher { color:#b45309; }
+.purchase-difference.lower { color:#15803d; }
+.purchase-voided { opacity:.75; }
+.purchase-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.purchase-fields label { font-size:12px; display:block; }
+.purchase-fields input,.purchase-fields select,.purchase-fields textarea { margin-top:6px; }
+.purchase-totals { display:flex; gap:20px; flex-wrap:wrap; padding:14px; background:var(--bs-tertiary-bg); border-radius:8px; margin:16px 0; }
+.purchase-totals span { font-size:12px; }
+.purchase-totals strong { display:block; font-size:18px; }
+.purchase-pagination { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px; }
+.inventory-drawer:has(.purchase-history) { width:1100px; max-width:calc(100vw - 16px); }
+[data-bs-theme="dark"] .purchase-difference.higher { color:#fdba74; }
+[data-bs-theme="dark"] .purchase-difference.lower { color:#86efac; }
+@media(max-width:575px) { .purchase-fields { grid-template-columns:minmax(0,1fr); } .purchase-pagination { flex-wrap:wrap; } }

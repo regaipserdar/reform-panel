@@ -1,9 +1,13 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import {optionalList,mayRead,mayWrite} from '../../access';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Modal, ModalHeader, ModalBody, Form, FormFeedback, Input, Label, Row, Col, Button } from 'reactstrap';
 import { useFormik } from "formik";
 import * as Yup from "yup";
 import Flatpickr from "react-flatpickr";
 import Select from '../../Components/Common/TurkishSelect';
+import QuickCreateSelect from '../../Components/Common/QuickCreateSelect';
+import { eventDates } from './events.mjs';
+import './event-details.css';
 
 const eventTypeOptions = [
   { value: 'Rapor', label: 'Rapor' },
@@ -18,7 +22,17 @@ const eventTypeOptions = [
   { value: 'Teknik Servis', label: 'Teknik Servis' },
 ];
 
-const EditEventModal = ({ isOpen, toggle, selectedEvent, onEventUpdated, pb }) => {
+const relationFields = [['customer_id','customers','Müşteriler','customers'],['service_id','services','Hizmetler','calendar'],['product_id','products','Ürünler','products'],['invoice_id','invoices','Teklifler','invoices']];
+const datesFor = event => event ? [new Date(event.start),new Date(event.end || event.start)] : [];
+const dateText = value => {
+  const date=new Date(value);
+  return value && Number.isFinite(date.getTime()) ? date.toLocaleString('tr-TR',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'}) : 'Tarih belirtilmedi';
+};
+
+const EditEventModal = ({ isOpen, toggle, selectedEvent, onEventUpdated, pb, readOnly=false }) => {
+  readOnly=readOnly || !mayWrite(pb,'calendar');
+  const [editing,setEditing]=useState(false),[deleting,setDeleting]=useState(false);
+  const writing=useRef(false);
   const [relatedData, setRelatedData] = useState({
     customers: [],
     services: [],
@@ -27,16 +41,19 @@ const EditEventModal = ({ isOpen, toggle, selectedEvent, onEventUpdated, pb }) =
   });
   const [dateRange, setDateRange] = useState([new Date(), new Date()]);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [relatedError,setRelatedError]=useState('');
 
   // Fetch related data without using AbortController
   const fetchRelatedData = useCallback(async () => {
     setIsLoading(true);
+    setRelatedError('');
     try {
       const [customerRecords, serviceRecords, productRecords, invoiceRecords] = await Promise.all([
-        pb.collection('customers').getFullList({ $autoCancel: false }),
-        pb.collection('services').getFullList({ $autoCancel: false }),
-        pb.collection('products').getFullList({ $autoCancel: false }),
-        pb.collection('invoices').getFullList({ $autoCancel: false }),
+        optionalList(pb,'customers',{ $autoCancel: false }),
+        optionalList(pb,'services',{ $autoCancel: false }),
+        optionalList(pb,'products',{ $autoCancel: false }),
+        optionalList(pb,'invoices',{ $autoCancel: false }),
       ]);
 
       setRelatedData({
@@ -48,7 +65,7 @@ const EditEventModal = ({ isOpen, toggle, selectedEvent, onEventUpdated, pb }) =
     } catch (error) {
       // Only log errors that are not related to request cancellation
       if (!(error.name === "ClientResponseError" && error.status === 0)) {
-        console.error("Error fetching related data:", error);
+        setRelatedError(error.message || 'İlişkili kayıtlar yüklenemedi.');
       }
     } finally {
       setIsLoading(false);
@@ -65,90 +82,115 @@ const EditEventModal = ({ isOpen, toggle, selectedEvent, onEventUpdated, pb }) =
     event_type: Yup.array().min(1, "En az bir etkinlik tipi seçilmelidir"),
   });
 
+  const initialValues=useMemo(()=>({
+    title:selectedEvent?.title || '',
+    event_type:(Array.isArray(selectedEvent?.event_type)?selectedEvent.event_type:[]).map(type=>eventTypeOptions.find(option=>option.value===type) || {value:type,label:type}),
+    description:selectedEvent?.description || '',
+    location:selectedEvent?.location || '',
+    status:selectedEvent?.status || 'Planlandı',
+    cancellation_reason:selectedEvent?.cancellation_reason || '',
+    ...Object.fromEntries(relationFields.map(([field,table])=>[field,(selectedEvent?.[field] || []).map(id=>relatedData[table].find(option=>option.value===id)).filter(Boolean)])),
+  }),[selectedEvent,relatedData]);
   const formik = useFormik({
-    initialValues: {
-      title: "",
-      event_type: [],
-      description: "",
-      location: "",
-      status: "Planlandı",
-      customer_id: [],
-      service_id: [],
-      product_id: [],
-      invoice_id: [],
-    },
+    initialValues,
+    enableReinitialize:true,
     validationSchema,
     onSubmit: async (values, { setSubmitting }) => {
+      if(readOnly || !editing || isLoading || relatedError || writing.current){setSubmitting(false);return;}
+      writing.current=true;
+      setError('');
       try {
         const eventData = {
           ...values,
-          start_date: dateRange[0].toISOString(),
-          end_date: dateRange[1].toISOString(),
+          ...eventDates(dateRange),
+          description: values.description.trim() || values.title.trim(),
           event_type: values.event_type.map(type => type.value),
           customer_id: values.customer_id.map(customer => customer.value),
           service_id: values.service_id.map(service => service.value),
           product_id: values.product_id.map(product => product.value),
           invoice_id: values.invoice_id.map(invoice => invoice.value),
         };
-        await pb.collection('events').update(selectedEvent.id, eventData);
+        for(const [field,module] of [['customer_id','customers'],['service_id','calendar'],['product_id','products'],['invoice_id','invoices']])if(!mayRead(pb,module))delete eventData[field];
+        await pb.collection('events').update(selectedEvent.id, {...eventData,expectedUpdated:selectedEvent.updated,cancellation_reason:formik.values.cancellation_reason || ''});
         toggle();
         onEventUpdated();
       } catch (error) {
-        console.error("Error updating event:", error);
+        setError(error.message);
       }
+      writing.current=false;
       setSubmitting(false);
     },
   });
 
   useEffect(() => {
-    if (selectedEvent && !isLoading) {
-      const eventType = Array.isArray(selectedEvent.event_type)
-        ? selectedEvent.event_type.map(type => eventTypeOptions.find(et => et.value === type) || { value: type, label: type })
-        : [];
+    setEditing(false);
+    setError('');
+    setDateRange(datesFor(selectedEvent));
+  }, [selectedEvent,isOpen,readOnly]);
 
-      formik.setValues({
-        title: selectedEvent.title || "",
-        event_type: eventType,
-        description: selectedEvent.description || "",
-        location: selectedEvent.location || "",
-        status: selectedEvent.status || "Planlandı",
-        customer_id: selectedEvent.customer_id ? selectedEvent.customer_id.map(id => relatedData.customers.find(c => c.value === id)).filter(Boolean) : [],
-        service_id: selectedEvent.service_id ? selectedEvent.service_id.map(id => relatedData.services.find(s => s.value === id)).filter(Boolean) : [],
-        product_id: selectedEvent.product_id ? selectedEvent.product_id.map(id => relatedData.products.find(p => p.value === id)).filter(Boolean) : [],
-        invoice_id: selectedEvent.invoice_id ? selectedEvent.invoice_id.map(id => relatedData.invoices.find(i => i.value === id)).filter(Boolean) : [],
-      });
-      setDateRange([new Date(selectedEvent.start), new Date(selectedEvent.end)]);
-    }
-  }, [selectedEvent, relatedData, isLoading]);
+  const busy=formik.isSubmitting || deleting || writing.current;
+  const startEditing=()=>{
+    if(readOnly || busy || isLoading || relatedError)return;
+    formik.resetForm();
+    setDateRange(datesFor(selectedEvent));
+    setError('');
+    setEditing(true);
+  };
+  const cancelEditing=()=>{
+    if(busy)return;
+    formik.resetForm();
+    setDateRange(datesFor(selectedEvent));
+    setError('');
+    setEditing(false);
+    // Include any independently created related records when editing again.
+    fetchRelatedData();
+  };
 
   const handleDeleteEvent = async () => {
+    if(readOnly || !editing || busy || writing.current)return;
+    if (!window.confirm("Bu etkinlik silinsin mi?")) return;
     if (selectedEvent && selectedEvent.id) {
       try {
+        writing.current=true;
+        setDeleting(true);
+        setError('');
         await pb.collection('events').delete(selectedEvent.id);
         toggle();
         onEventUpdated();
       } catch (error) {
-        console.error("Error deleting event:", error);
+        setError(error.message);
+      } finally {
+        writing.current=false;
+        setDeleting(false);
       }
     }
   };
 
-  if (isLoading) {
-    return <div>Yükleniyor…</div>;
-  }
-
   return (
-    <Modal isOpen={isOpen} toggle={toggle} centered size="lg">
-      <ModalHeader toggle={toggle} tag="h5" className="p-3 bg-info-subtle modal-title">
-        Etkinliği Düzenle
+    <Modal isOpen={isOpen} toggle={busy?undefined:toggle} backdrop={busy?'static':true} keyboard={!busy} centered size="lg" className="planning-modal schedule-event-modal">
+      <ModalHeader toggle={busy?undefined:toggle} tag="h5" className="schedule-modal-header">
+        {editing && !readOnly?'Etkinliği düzenle':'Etkinlik bilgileri'}
       </ModalHeader>
       <ModalBody>
-        <Form onSubmit={formik.handleSubmit}>
+        {error && <p role="alert" className="alert alert-danger">{error}</p>}
+        {relatedError && <p role="alert" className="alert alert-danger">{relatedError} <Button type="button" color="link" size="sm" onClick={fetchRelatedData} disabled={isLoading}>Yeniden dene</Button></p>}
+        {!editing || readOnly ? <section className="event-details" aria-label="Etkinlik özeti">
+          <div className="event-details-heading"><span>TAKVİM ETKİNLİĞİ</span><h2>{selectedEvent?.title || 'İsimsiz etkinlik'}</h2><span className="event-details-status">{selectedEvent?.status || 'Planlandı'}</span></div>
+          <dl className="event-details-grid">
+            <div className="event-details-wide"><dt>Etkinlik tarihi</dt><dd>{dateText(selectedEvent?.start)} – {dateText(selectedEvent?.end || selectedEvent?.start)}<small>Cihaz saat dilimi</small></dd></div>
+            <div><dt>Etkinlik tipi</dt><dd>{initialValues.event_type.map(option=>option.label).join(', ') || 'Belirtilmedi'}</dd></div>
+            <div><dt>Konum</dt><dd>{selectedEvent?.location || 'Belirtilmedi'}</dd></div>
+            <div className="event-details-wide"><dt>Açıklama</dt><dd>{selectedEvent?.description || 'Açıklama eklenmemiş.'}</dd></div>
+            {selectedEvent?.status==='İptal Edildi' && <div className="event-details-wide"><dt>İptal nedeni</dt><dd>{selectedEvent.cancellation_reason || 'Belirtilmedi'}</dd></div>}
+            {relationFields.filter(([, , ,module])=>mayRead(pb,module)).map(([field,table,label])=><div key={field}><dt>{label}</dt><dd>{isLoading?'Yükleniyor…':relatedError?'Bilgiler yüklenemedi.':selectedEvent?.[field]?.length?<ul>{selectedEvent[field].map(id=><li key={id}>{relatedData[table].find(option=>option.value===id)?.label || 'Kayıt bulunamadı'}</li>)}</ul>:'Bağlı kayıt yok.'}</dd></div>)}
+          </dl>
+          <div className="event-details-actions"><Button type="button" color="light" onClick={toggle}>Kapat</Button>{!readOnly && <Button type="button" color="primary" disabled={isLoading || Boolean(relatedError)} onClick={startEditing}><i className="ri-edit-line me-1" aria-hidden="true"/>Düzenle</Button>}</div>
+        </section> : <Form onSubmit={formik.handleSubmit}><fieldset disabled={readOnly || busy}>
           <Row>
             <Col md={6}>
               <div className="mb-3">
-                <Label className="form-label">Etkinlik Adı</Label>
-                <Input
+                <Label className="form-label" htmlFor="edit-event-title">Etkinlik Adı</Label>
+                <Input id="edit-event-title" autoFocus
                   name="title"
                   type="text"
                   {...formik.getFieldProps('title')}
@@ -161,8 +203,8 @@ const EditEventModal = ({ isOpen, toggle, selectedEvent, onEventUpdated, pb }) =
             </Col>
             <Col md={6}>
               <div className="mb-3">
-                <Label className="form-label">Etkinlik Tipi</Label>
-                <Select
+                <Label className="form-label" htmlFor="edit-event-event_type">Etkinlik Tipi</Label>
+                <Select isDisabled={readOnly || busy} inputId="edit-event-event_type"
                   isMulti
                   name="event_type"
                   options={eventTypeOptions}
@@ -177,8 +219,8 @@ const EditEventModal = ({ isOpen, toggle, selectedEvent, onEventUpdated, pb }) =
           <Row>
             <Col md={12}>
               <div className="mb-3">
-                <Label>Etkinlik Tarihi</Label>
-                <Flatpickr
+                <Label htmlFor="edit-event-date">Etkinlik Tarihi</Label>
+                <Flatpickr disabled={readOnly || busy} id="edit-event-date"
                   className="form-control"
                   options={{
                     mode: "range",
@@ -195,8 +237,8 @@ const EditEventModal = ({ isOpen, toggle, selectedEvent, onEventUpdated, pb }) =
           <Row>
             <Col md={6}>
               <div className="mb-3">
-                <Label className="form-label">Açıklama</Label>
-                <Input
+                <Label className="form-label" htmlFor="edit-event-description">Açıklama</Label>
+                <Input id="edit-event-description"
                   type="textarea"
                   rows="3"
                   {...formik.getFieldProps('description')}
@@ -205,8 +247,8 @@ const EditEventModal = ({ isOpen, toggle, selectedEvent, onEventUpdated, pb }) =
             </Col>
             <Col md={6}>
               <div className="mb-3">
-                <Label className="form-label">Konum</Label>
-                <Input
+                <Label className="form-label" htmlFor="edit-event-location">Konum</Label>
+                <Input id="edit-event-location"
                   name="location"
                   type="text"
                   {...formik.getFieldProps('location')}
@@ -217,13 +259,16 @@ const EditEventModal = ({ isOpen, toggle, selectedEvent, onEventUpdated, pb }) =
           <Row>
             <Col md={6}>
               <div className="mb-3">
-                <Label className="form-label">Durum</Label>
-                <Input
+                <Label className="form-label" htmlFor="edit-event-status">Durum</Label>
+                <Input id="edit-event-status"
                   type="select"
                   name="status"
                   {...formik.getFieldProps('status')}
                 >
                   <option value="Planlandı">Planlandı</option>
+                  <option value="Devam Ediyor">Devam Ediyor</option>
+                  <option value="Bekliyor">Bekliyor</option>
+                  <option value="Gecikti">Gecikti</option>
                   <option value="Tamamlandı">Tamamlandı</option>
                   <option value="İptal Edildi">İptal Edildi</option>
                 </Input>
@@ -233,8 +278,8 @@ const EditEventModal = ({ isOpen, toggle, selectedEvent, onEventUpdated, pb }) =
           <Row>
             <Col md={6}>
               <div className="mb-3">
-                <Label className="form-label">Müşteriler</Label>
-                <Select
+                <Label className="form-label" htmlFor="edit-event-customer_id">Müşteriler</Label>
+                <QuickCreateSelect pb={pb} kind="customers" isDisabled={readOnly || busy || !mayRead(pb,'customers')} inputId="edit-event-customer_id"
                   isMulti
                   name="customer_id"
                   options={relatedData.customers}
@@ -248,8 +293,8 @@ const EditEventModal = ({ isOpen, toggle, selectedEvent, onEventUpdated, pb }) =
             </Col>
             <Col md={6}>
               <div className="mb-3">
-                <Label className="form-label">Hizmetler</Label>
-                <Select
+                <Label className="form-label" htmlFor="edit-event-service_id">Hizmetler</Label>
+                <QuickCreateSelect pb={pb} kind="services" isDisabled={readOnly || busy || !mayRead(pb,'calendar')} inputId="edit-event-service_id"
                   isMulti
                   name="service_id"
                   options={relatedData.services}
@@ -265,8 +310,8 @@ const EditEventModal = ({ isOpen, toggle, selectedEvent, onEventUpdated, pb }) =
           <Row>
             <Col md={6}>
               <div className="mb-3">
-                <Label className="form-label">Ürünler</Label>
-                <Select
+                <Label className="form-label" htmlFor="edit-event-product_id">Ürünler</Label>
+                <QuickCreateSelect pb={pb} kind="products" isDisabled={readOnly || busy || !mayRead(pb,'products')} inputId="edit-event-product_id"
                   isMulti
                   name="product_id"
                   options={relatedData.products}
@@ -280,8 +325,8 @@ const EditEventModal = ({ isOpen, toggle, selectedEvent, onEventUpdated, pb }) =
             </Col>
             <Col md={6}>
               <div className="mb-3">
-                <Label className="form-label">Teklifler</Label>
-                <Select
+                <Label className="form-label" htmlFor="edit-event-invoice_id">Teklifler</Label>
+                <Select isDisabled={readOnly || busy || !mayRead(pb,'invoices')} inputId="edit-event-invoice_id"
                   isMulti
                   name="invoice_id"
                   options={relatedData.invoices}
@@ -294,17 +339,19 @@ const EditEventModal = ({ isOpen, toggle, selectedEvent, onEventUpdated, pb }) =
               </div>
             </Col>
           </Row>
+          {formik.values.status === 'İptal Edildi' && <div className="mb-3"><Label htmlFor="event-cancel-reason">İptal nedeni</Label><Input id="event-cancel-reason" type="textarea" maxLength={1000} {...formik.getFieldProps('cancellation_reason')}/></div>}
           <Row>
             <Col className="text-end">
-              <Button type="submit" color="primary" disabled={formik.isSubmitting}>
-                Değişiklikleri Kaydet
+              <Button type="button" color="light" className="me-2" disabled={busy} onClick={cancelEditing}>Vazgeç</Button>
+              <Button hidden={readOnly} type="submit" color="primary" disabled={busy}>
+                {formik.isSubmitting?'Kaydediliyor…':'Değişiklikleri Kaydet'}
               </Button>
-              <Button type="button" className="ms-2" color="danger" onClick={handleDeleteEvent} disabled={formik.isSubmitting}>
-                Sil
+              <Button hidden={readOnly} type="button" className="ms-2" color="danger" onClick={handleDeleteEvent} disabled={busy}>
+                {deleting?'Siliniyor…':'Sil'}
               </Button>
             </Col>
           </Row>
-        </Form>
+        </fieldset></Form>}
       </ModalBody>
     </Modal>
   );

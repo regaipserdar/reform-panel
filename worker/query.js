@@ -1,5 +1,6 @@
 import { schema } from './schema.js';
 import { check, record } from './common.js';
+import {canReadCollection} from '../FrontEnd/src/domain/access.mjs';
 
 // Only compile the operators used by the panel. Identifiers come from the schema,
 // values always go through D1 bindings, including lists of related IDs.
@@ -61,11 +62,12 @@ export function where(table, input) {
   return { sql: ' WHERE ' + parts.join(' '), args };
 }
 
-async function expand(db, table, items, requested) {
+async function expand(db, table, items, requested,user) {
   if (!requested) return;
   for (const key of new Set(requested.split(','))) {
     const f = schema[table].fields[key];
     check(f?.type === 'relation');
+    if(user && !canReadCollection(user,f.target))continue;
     const ids = [...new Set(items.flatMap((item) => item[key]).filter(Boolean))];
     if (!ids.length) continue;
     const { results } = await db
@@ -80,16 +82,16 @@ async function expand(db, table, items, requested) {
   }
 }
 
-export async function readRecords(db, table, id, params) {
+export async function readRecords(db, table, id, params,user) {
   const from = ' FROM ' + table;
   if (id) {
     const row = await db
       .prepare('SELECT *' + from + ' WHERE id=?')
       .bind(id)
       .first();
-    check(row, 404, 'Kayıt bulunamadı');
+    check(row && (table !== 'invoices' || !row.deleted_at), 404, 'Kayıt bulunamadı');
     const item = record(table, row);
-    await expand(db, table, [item], params.get('expand'));
+    await expand(db, table, [item], params.get('expand'),user);
     return item;
   }
   const page = Number(params.get('page') || 1);
@@ -99,7 +101,12 @@ export async function readRecords(db, table, id, params) {
   );
   const sort = params.get('sort') || '-created';
   const order = column(table, sort.replace(/^-/, '')) + (sort.startsWith('-') ? ' DESC' : ' ASC') + ', id';
-  const { sql, args } = where(table, params.get('filter'));
+  let { sql, args } = where(table, params.get('filter'));
+  if (table === 'invoices') {
+    const scope = params.get('scope');
+    const condition = scope === 'trash' ? "deleted_at<>''" : "deleted_at=''";
+    sql = ' WHERE ' + condition + (sql ? ' AND (' + sql.slice(7) + ')' : '');
+  }
   const [count, rows] = await db.batch([
     db.prepare('SELECT count(*) AS n' + from + sql).bind(...args),
     db
@@ -108,6 +115,6 @@ export async function readRecords(db, table, id, params) {
   ]);
   const totalItems = count.results[0].n;
   const items = rows.results.map((row) => record(table, row));
-  await expand(db, table, items, params.get('expand'));
+  await expand(db, table, items, params.get('expand'),user);
   return { items, page, perPage, totalItems, totalPages: Math.ceil(totalItems / perPage) };
 }

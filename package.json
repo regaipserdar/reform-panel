@@ -13,7 +13,9 @@
     "dev": "wrangler dev --local --ip 127.0.0.1",
     "test": "node --test tests/*.test.mjs",
     "check": "wrangler deploy --dry-run",
-    "demo": "wrangler d1 migrations apply reform-panel --local --persist-to .wrangler/demo && node scripts/demo.mjs && wrangler dev --local --ip 127.0.0.1 --port 50580 --persist-to .wrangler/demo"
+    "demo": "wrangler d1 migrations apply reform-panel --local --persist-to .wrangler/demo && node scripts/demo.mjs && wrangler dev --local --ip 127.0.0.1 --port 50580 --persist-to .wrangler/demo",
+    "test:ui": "CI=true npm --prefix FrontEnd test -- --watchAll=false --runInBand",
+    "rates:check": "node scripts/check-rates.mjs"
   },
   "dependencies": {
     "bcryptjs": "3.0.3",

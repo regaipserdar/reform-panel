@@ -1,11 +1,12 @@
-import React, { useMemo } from "react";
+import React from "react";
+import { Link } from 'react-router-dom';
 import { Card, CardBody } from "reactstrap";
 import PropTypes from "prop-types";
 import SimpleBar from "simplebar-react";
 
 const ReformUpcomingEvents = ({ event }) => {
   const formatDate = (date) => {
-    return new Date(date).toLocaleDateString("tr-TR", {
+    return new Date(event.allDay ? date.slice(0,10) + 'T12:00:00' : date).toLocaleDateString("tr-TR", {
       day: "numeric",
       month: "short",
       year: "numeric",
@@ -26,14 +27,14 @@ const ReformUpcomingEvents = ({ event }) => {
   const endTime = event.end ? formatTime(event.end) : null;
 
   const dateString = endDate && endDate !== startDate ? `${startDate} - ${endDate}` : startDate;
-  const timeString = endTime && endTime !== startTime ? `${startTime} - ${endTime}` : startTime;
+  const timeString = event.allDay ? 'Gün planı' : endTime && endTime !== startTime ? `${startTime} - ${endTime}` : startTime;
 
   return (
     <Card className="mb-3">
       <CardBody>
         <div className="d-flex mb-3">
           <div className="flex-grow-1">
-            <i className={`mdi mdi-checkbox-blank-circle me-2 text-${event.className.split('-')[1]}`}></i>
+            <i className="mdi mdi-checkbox-blank-circle me-2 text-primary" aria-hidden="true"></i>
             <span className="fw-medium">{dateString}</span>
           </div>
           <div className="flex-shrink-0">
@@ -42,7 +43,7 @@ const ReformUpcomingEvents = ({ event }) => {
             </small>
           </div>
         </div>
-        <h6 className="card-title fs-16">{event.title}</h6>
+        <h6 className="card-title fs-16">{event.extendedProps?.maintenance_id ? <Link to={`/reform-vehicles?maintenance=${encodeURIComponent(event.extendedProps.maintenance_id)}`}>{event.title}</Link> : event.title}</h6>
         <p className="text-muted text-truncate-two-lines mb-0">
           {event.description || "Açıklama bulunmuyor"}
         </p>
@@ -52,13 +53,7 @@ const ReformUpcomingEvents = ({ event }) => {
 };
 
 const UpcomingEvents = ({ events }) => {
-  const upcomingEvents = useMemo(() => {
-    const now = new Date();
-    return events
-      .filter(event => new Date(event.start) >= now)
-      .sort((a, b) => new Date(a.start) - new Date(b.start))
-      .slice(0, 10); // Show only next 10 upcoming events
-  }, [events]);
+  const upcomingEvents = events;
 
   return (
     <SimpleBar className="pe-2 me-n1 mb-3" style={{ maxHeight: "400px" }}>

@@ -53,7 +53,7 @@ const ProfileDropdown = () => {
                              alt="Profil fotoğrafı" />
                         <span className="text-start ms-xl-2">
                             <span className="d-none d-xl-inline-block ms-1 fw-medium user-name-text">{userData.name}</span>
-                            <span className="d-none d-xl-block ms-1 fs-12 text-muted user-name-sub-text">{userData.role === 'admin' ? 'Yönetici' : 'İzleyici'}</span>
+                            <span className="d-none d-xl-block ms-1 fs-12 text-muted user-name-sub-text">{userData.roleName || ({admin:'Yönetici',operator:'Operasyon',viewer:'Salt okunur'}[userData.role] || 'Kısıtlı kullanıcı')}</span>
                         </span>
                     </span>
                 </DropdownToggle>

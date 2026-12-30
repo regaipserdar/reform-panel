@@ -1,5 +1,7 @@
+import {optionalList,mayRead,mayWrite} from '../../../access';
 import React, { useEffect, useState } from 'react';
 import { Modal, ModalHeader, ModalBody, ModalFooter } from 'reactstrap';
+import QuickCreateDialog from '../../../Components/Common/QuickCreateDialog';
 import { usePocketBase } from '../../../PocketBaseContext';
 
 export default function GetCustomerInfo({ value, onChange }) {
@@ -9,6 +11,7 @@ export default function GetCustomerInfo({ value, onChange }) {
   const [search, setSearch] = useState('');
   const [pending, setPending] = useState(null);
   const [error, setError] = useState('');
+  const [quickName,setQuickName]=useState(null);
   function close() {
     setMode('');
     setSearch('');
@@ -18,8 +21,7 @@ export default function GetCustomerInfo({ value, onChange }) {
     if (!mode) return;
     let active = true;
     setError('');
-    pb.collection('customers')
-      .getFullList({ expand: 'customer_contact', sort: 'name' })
+    optionalList(pb,'customers',{ expand: 'customer_contact', sort: 'name' })
       .then((rows) => {
         if (active) setList(rows);
       })
@@ -37,7 +39,7 @@ export default function GetCustomerInfo({ value, onChange }) {
     <section className="card card-body">
       <div className="quote-bar">
         <h4>Müşteri bilgileri</h4>
-        <button className="btn btn-soft-primary" onClick={() => setMode('company')}>
+        <button disabled={!mayRead(pb,'customers')} className="btn btn-soft-primary" onClick={() => setMode('company')}>
           Müşteri seç
         </button>
       </div>
@@ -53,7 +55,7 @@ export default function GetCustomerInfo({ value, onChange }) {
             </div>
             <div className="col-md-6">
               <button
-                className="btn btn-link p-0"
+                disabled={!mayRead(pb,'personnel')} className="btn btn-link p-0"
                 onClick={() => {
                   setPending(value);
                   setMode('people');
@@ -94,6 +96,7 @@ export default function GetCustomerInfo({ value, onChange }) {
           {pending ? 'İlgili kişiler · ' + pending.name : 'Müşteri seçimi'}
         </ModalHeader>
         <ModalBody>
+          {!pending && mayWrite(pb,'customers') && <button type="button" className="btn btn-soft-primary mb-3" disabled={!list || !!error} onClick={()=>setQuickName(search.trim())}>+ Yeni müşteri ekle</button>}
           <input
             type="search"
             className="form-control mb-3"
@@ -171,6 +174,7 @@ export default function GetCustomerInfo({ value, onChange }) {
           )}
         </ModalFooter>
       </Modal>
+      {quickName!==null && <QuickCreateDialog pb={pb} kind="customers" initialName={quickName} options={(list || []).map(record=>({value:record.id,label:record.name,record}))} onClose={()=>setQuickName(null)} onSaved={record=>{setList(old=>[...(old || []).filter(c=>c.id!==record.id),record]);onChange(record.id===value?.id?value:{...record,selectedContacts:[],additionalNotes:'',showAdditionalNotes:false});setQuickName(null);close();}}/>}
     </section>
   );
 }

@@ -1,0 +1,35 @@
+.schedule-filter-select,.schedule-filter-portal {
+  --filter-paper:#fff; --filter-ink:#233650; --filter-sub:#62748c; --filter-border:#e1e7f0;
+  --filter-focus:#edf2ff; --filter-selected:#2b54b8; --filter-ring:#315db5;
+  font-size:12px;
+}
+[data-bs-theme="dark"] .schedule-filter-select,[data-bs-theme="dark"] .schedule-filter-portal {
+  --filter-paper:#1d2939; --filter-ink:#e4edfc; --filter-sub:#b1c2d7; --filter-border:#3b4b60;
+  --filter-focus:#2d4260; --filter-selected:#345db5; --filter-ring:#a8c8ff;
+}
+.schedule-filters .schedule-search { flex-basis:180px; }
+.schedule-filter-select { flex:0 1 136px; min-width:128px; }
+.schedule-filter-select.is-wide { flex-basis:164px; min-width:156px; }
+.schedule-filter-select .schedule-select__control { min-height:37px; border:1px solid var(--filter-border); border-radius:7px; background:var(--filter-paper); color:var(--filter-ink); cursor:pointer; }
+.schedule-filter-select .schedule-select__control:hover { border-color:var(--filter-ring); }
+.schedule-filter-select .schedule-select__control--is-focused { border-color:var(--filter-ring); box-shadow:0 0 0 2px var(--filter-focus); }
+.schedule-filter-select .schedule-select__value-container { padding:7px 10px; gap:4px; }
+.schedule-filter-select .schedule-select__single-value,.schedule-filter-select .schedule-select__input-container { color:var(--filter-ink); margin:0; padding:0; }
+.schedule-filter-select .schedule-select__placeholder { color:var(--filter-sub); }
+.schedule-filter-select .schedule-select__indicator { padding:6px; color:var(--filter-sub); }
+.schedule-filter-select .schedule-select__indicator svg { width:16px; height:16px; }
+.schedule-filter-select .schedule-select__indicator-separator { background:var(--filter-border); margin:9px 0; }
+.schedule-filter-portal .schedule-select__menu { background:var(--filter-paper); color:var(--filter-ink); border:1px solid var(--filter-border); border-radius:9px; box-shadow:0 10px 30px #172b4d24; overflow:hidden; margin:5px 0; }
+.schedule-filter-portal .schedule-select__menu-list { padding:5px; }
+.schedule-filter-portal .schedule-select__option { padding:9px 10px; border-radius:5px; background:var(--filter-paper); color:var(--filter-ink); cursor:pointer; }
+.schedule-filter-portal .schedule-select__option--is-focused { background:var(--filter-focus); }
+.schedule-filter-portal .schedule-select__option--is-selected { background:var(--filter-selected); color:#fff; }
+.schedule-filter-portal .schedule-select__menu-notice { padding:14px 10px; color:var(--filter-sub); }
+.schedule-filter-choice { display:flex; align-items:center; gap:8px; min-width:0; }
+.schedule-filter-choice > span:last-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.schedule-filter-portal .schedule-filter-choice > span:last-child { white-space:normal; overflow-wrap:anywhere; }
+.schedule-filter-swatch { flex:0 0 9px; height:9px; border-radius:50%; background:var(--event-fill); box-shadow:0 0 0 1px #ffffff90; }
+@media (max-width:767px) {
+  .schedule-filters .schedule-search { flex-basis:100%; }
+  .schedule-filter-select,.schedule-filter-select.is-wide { flex:1 1 calc(50% - 8px); min-width:0; }
+}

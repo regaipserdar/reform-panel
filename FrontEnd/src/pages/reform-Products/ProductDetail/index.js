@@ -1,7 +1,8 @@
+import {optionalList,mayRead,mayWrite} from '../../../access';
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
-  Container, Row, Col, Card, CardBody, CardHeader,
+  Container, Row, Col, Card, CardBody, CardHeader, Alert,
   Nav, NavItem, NavLink, TabContent, TabPane, Button, Form, FormGroup, Label, Input
 } from 'reactstrap';
 import classnames from 'classnames';
@@ -11,11 +12,16 @@ import CountUp from "react-countup";
 import FeatherIcon from "feather-icons-react";
 import DOMPurify from 'dompurify';
 import Select from '../../../Components/Common/TurkishSelect';
+import QuickCreateSelect from '../../../Components/Common/QuickCreateSelect';
+import ProductCatalogFields from '../catalog/ProductCatalogFields';
+import PurchaseHistory from '../../inventory/PurchaseHistory';
+import {isAdmin} from '../../../domain/access.mjs';
 
 const ReformProductDetail = () => {
   document.title = "Ürün Detayı | Reform Panel";
   const { id } = useParams();
   const pb = usePocketBase();
+  const canEdit=mayWrite(pb,'products');
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -34,7 +40,7 @@ const ReformProductDetail = () => {
   const fetchProduct = async () => {
     try {
       const record = await pb.collection('products').getOne(id, {
-        expand: 'supplier,category_relation',
+        expand: 'supplier,category_relation,primary_category',
       });
       setProduct(record);
       setLoading(false);
@@ -47,7 +53,7 @@ const ReformProductDetail = () => {
 
   const fetchSuppliers = async () => {
     try {
-      const records = await pb.collection('supplier').getFullList({
+      const records = await optionalList(pb,'supplier',{
         sort: 'supplier_name',
       });
       setSuppliers(records.map(supplier => ({ value: supplier.id, label: supplier.supplier_name })));
@@ -61,7 +67,7 @@ const ReformProductDetail = () => {
       const records = await pb.collection('category').getFullList({
         sort: 'category_type',
       });
-      setCategories(records.map(category => ({ value: category.id, label: category.brand_name || category.category_type.join(", ") })));
+      setCategories(records.map(category => ({ record:category, value: category.id, label: category.brand_name || category.category_type.join(", ") })));
     } catch (error) {
       console.error('Error fetching categories:', error);
     }
@@ -80,8 +86,9 @@ const ReformProductDetail = () => {
   };
 
   const handleEditClick = () => {
+    setError(null);
     setIsEditing(true);
-    setEditedProduct({ ...product });
+    setEditedProduct({ ...product, technical_specs:product.technical_specs || {} });
   };
 
   const handleCancelEdit = () => {
@@ -96,38 +103,41 @@ const ReformProductDetail = () => {
 
   const handleSelectChange = (selectedOption, { name }) => {
     if (name === 'category_relation') {
-      setEditedProduct(prev => ({ ...prev, [name]: selectedOption.map(option => option.value) }));
+      setEditedProduct(prev => ({ ...prev, [name]: (selectedOption || []).map(option => option.value) }));
     } else {
       setEditedProduct(prev => ({ ...prev, [name]: selectedOption.value }));
     }
   };
 
   const handleSaveEdit = async () => {
+    if(!canEdit)return;
     try {
-      const updatedProduct = await pb.collection('products').update(id, editedProduct);
-      setProduct(updatedProduct);
+      const updatedProduct = await pb.collection('products').update(id, { ...editedProduct, expectedUpdated: editedProduct.updated });
+      setProduct({...updatedProduct,expand:{...product.expand,supplier:suppliers.some(s=>s.value===updatedProduct.supplier)?{id:updatedProduct.supplier,supplier_name:suppliers.find(s=>s.value===updatedProduct.supplier).label}:updatedProduct.supplier===product.supplier?product.expand?.supplier:null,primary_category:categories.find(c=>c.value===updatedProduct.primary_category)?.record,category_relation:categories.filter(c=>updatedProduct.category_relation.includes(c.value)).map(c=>c.record)}});
       setIsEditing(false);
       setEditedProduct(null);
     } catch (error) {
       console.error('Error updating product:', error);
-      setError('Ürün güncellenirken bir hata oluştu.');
+      setError(error.message || 'Ürün güncellenirken bir hata oluştu.');
     }
   };
 
   if (loading) return <div>Yükleniyor...</div>;
-  if (error) return <div>{error}</div>;
+  if (error && !product) return <div>{error}</div>;
   if (!product) return <div>Ürün bulunamadı.</div>;
 
   return (
     <div className="page-content">
       <Container fluid>
         <BreadCrumb title={product.product_name} pageTitle="Ürünler" />
+        {error && <Alert color="danger" toggle={()=>setError(null)}>{error}</Alert>}
         <Row>
           <Col lg={12}>
             <Card>
               <CardBody>
-                {isEditing ? (
+                {isEditing && canEdit ? (
                   <Form>
+                    <ProductCatalogFields pb={pb} value={editedProduct} onChange={setEditedProduct} editing/>
                     <Row>
                       <Col md={6}>
                         <FormGroup>
@@ -251,9 +261,9 @@ const ReformProductDetail = () => {
                     <Row>
                       <Col md={6}>
                         <FormGroup>
-                          <Label for="supplier">Tedarikçi</Label>
-                          <Select
-                            name="supplier"
+                          <Label for="detail-supplier">Tedarikçi</Label>
+                          <QuickCreateSelect pb={pb} kind="supplier" inputId="detail-supplier" onCreated={record=>setSuppliers(old=>[...old.filter(s=>s.value!==record.id),{value:record.id,label:record.supplier_name}])}
+                            isDisabled={!mayRead(pb,'suppliers')} name="supplier"
                             options={suppliers}
                             value={suppliers.find(option => option.value === editedProduct.supplier)}
                             onChange={(selectedOption) => handleSelectChange(selectedOption, { name: 'supplier' })}
@@ -262,12 +272,13 @@ const ReformProductDetail = () => {
                       </Col>
                       <Col md={6}>
                         <FormGroup>
-                          <Label for="category_relation">Kategori</Label>
+                          <Label for="category_relation">Ek kategoriler</Label>
                           <Select
+                            inputId="category_relation"
                             name="category_relation"
                             options={categories}
                             isMulti
-                            value={categories.filter(option => editedProduct.category_relation.includes(option.value))}
+                            value={categories.filter(option => (editedProduct.category_relation || []).includes(option.value))}
                             onChange={(selectedOptions) => handleSelectChange(selectedOptions, { name: 'category_relation' })}
                           />
                         </FormGroup>
@@ -316,6 +327,8 @@ const ReformProductDetail = () => {
                               <div><Link className="text-primary d-block">Tedarikçi: {product.expand?.supplier?.supplier_name}</Link></div>
                               <div className="vr"></div>
                               <div className="text-muted">Ürün Kodu : <span className="text-body fw-medium">{product.product_code}</span></div>
+                              {product.expand?.primary_category && <div className="text-muted">Ana kategori: <span className="text-body">{product.expand.primary_category.brand_name}</span></div>}
+                              {!!Object.keys(product.technical_specs || {}).length && <dl className="catalog-spec-list mt-3">{Object.entries(product.technical_specs).filter(([,value])=>value).map(([field,value])=><div key={field}><dt>{field}</dt><dd>{value}</dd></div>)}</dl>}
                               <div className="text-muted">Kategori:</div>
                               <Link className="link-danger">{product.expand?.category_relation?.map(cat => cat.brand_name || cat.category_type.join(', ')).join(', ')}</Link>
                               {/* <span className="text-body fw-medium">{product.expand?.category_relation?.map(cat => cat.brand_name || cat.category_type.join(', ')).join(', ')}</span> */}
@@ -421,7 +434,7 @@ const ReformProductDetail = () => {
                           </Col>
                         </Row>
                         <div className="mt-4">
-                          <Button color="primary" onClick={handleEditClick}>Düzenle</Button>
+                          <Button hidden={!canEdit} color="primary" onClick={handleEditClick}>Düzenle</Button>
                         </div>
                       </div>
                     </Col>
@@ -471,6 +484,7 @@ const ReformProductDetail = () => {
                           Fiyatlandırma Detayları
                         </NavLink>
                       </NavItem>
+                      {isAdmin(pb.authStore?.model) && <NavItem><NavLink tag="button" className={classnames('mb-2',{active:customActiveTab==='3'})} onClick={()=>toggleCustom('3')}><i className="ri-history-line d-block fs-20 mb-1"/>Alış geçmişi</NavLink></NavItem>}
                     </Nav>
                   </Col>
                   <Col lg={9}>
@@ -507,6 +521,7 @@ const ReformProductDetail = () => {
                                 <td>Alış Fiyatı (KDV Dahil)</td>
                                 <td>{product.purchase_price_incl_vat} {product.currency}</td>
                               </tr>
+                              <tr><td>Alış fiyatı kayıt zamanı (Türkiye)</td><td>{product.purchase_price_updated_at?new Date(product.purchase_price_updated_at).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'}):'Eski fiyat tarihi bilinmiyor'}</td></tr>
                               <tr>
                                 <td>Satış Fiyatı (KDV Hariç)</td>
                                 <td>{product.sales_price_excl_vat} {product.currency}</td>
@@ -519,6 +534,7 @@ const ReformProductDetail = () => {
                           </table>
                         </div>
                       </TabPane>
+                      {customActiveTab==='3' && isAdmin(pb.authStore?.model) && <TabPane tabId="3"><PurchaseHistory product={product} onProductChanged={row=>setProduct(old=>({...old,...row}))}/></TabPane>}
                     </TabContent>
                   </Col>
                 </Row>

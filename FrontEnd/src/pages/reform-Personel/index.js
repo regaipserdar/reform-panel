@@ -1,3 +1,4 @@
+import {mayWrite} from '../../access';
 import React, { useState, useEffect } from "react";
 import {
   Card,
@@ -30,6 +31,7 @@ const PersonelManagement = () => {
   document.title = "Personel | Reform Panel";
 
   const pb = usePocketBase();
+  const canEdit=mayWrite(pb,'personnel');
   const [personel, setPersonel] = useState([]);
   const [filteredPersonel, setFilteredPersonel] = useState([]);
   const [editModal, setEditModal] = useState(false);
@@ -155,6 +157,7 @@ const PersonelManagement = () => {
     },
     validationSchema: validationSchema,
     onSubmit: async (values) => {
+      if(!canEdit)return;
       try {
         await pb.collection("personel").update(currentPersonel.id, values);
         setAlert({
@@ -189,6 +192,7 @@ const PersonelManagement = () => {
     },
     validationSchema: validationSchema,
     onSubmit: async (values) => {
+      if(!canEdit)return;
       try {
         await pb.collection("personel").create(values);
         setAlert({ color: "success", message: "Personel başarıyla eklendi." });
@@ -222,7 +226,7 @@ const PersonelManagement = () => {
               <Card>
                 <CardHeader className="d-flex justify-content-between align-items-center">
                   <h4 className="card-title mb-0">Personel</h4>
-                  <Button color="primary" onClick={toggleAddModal}>
+                  <Button hidden={!canEdit} color="primary" onClick={toggleAddModal}>
                     Yeni Personel Ekle
                   </Button>
                 </CardHeader>
@@ -316,7 +320,7 @@ const PersonelManagement = () => {
               <div className="hstack gap-3 fs-15">
                 <Link
                   to="#"
-                  className="link-primary"
+                  aria-label={canEdit?'Personeli düzenle':'Personel bilgileri'} className="link-primary"
                   onClick={(e) => {
                     e.stopPropagation();
                     handleEdit(person);
@@ -326,7 +330,7 @@ const PersonelManagement = () => {
                 </Link>
                 <Link
                   to="#"
-                  className="link-danger"
+                  hidden={!canEdit} className="link-danger"
                   onClick={(e) => {
                     e.stopPropagation();
                     handleDeleteClick(person);
@@ -351,9 +355,9 @@ const PersonelManagement = () => {
 
       {/* Düzenleme Modal */}
       <Modal isOpen={editModal} toggle={toggleEditModal} size="lg">
-        <ModalHeader toggle={toggleEditModal}>Personel Düzenle</ModalHeader>
+        <ModalHeader toggle={toggleEditModal}>{canEdit?'Personel Düzenle':'Personel bilgileri'}</ModalHeader>
         <ModalBody>
-          <Form onSubmit={editValidation.handleSubmit}>
+          <Form onSubmit={editValidation.handleSubmit}><fieldset disabled={!canEdit}>
             <Row>
               <Col md={6}>
                 <FormGroup>
@@ -599,18 +603,18 @@ const PersonelManagement = () => {
                 </FormGroup>
               </Col>
             </Row>
-            <Button color="primary" type="submit">
+            <Button hidden={!canEdit} color="primary" type="submit">
               Güncelle
             </Button>
-          </Form>
+          </fieldset></Form>
         </ModalBody>
       </Modal>
 
       {/* Ekleme Modal */}
-      <Modal isOpen={addModal} toggle={toggleAddModal} size="lg">
+      <Modal isOpen={addModal && canEdit} toggle={toggleAddModal} size="lg">
         <ModalHeader toggle={toggleAddModal}>Yeni Personel Ekle</ModalHeader>
         <ModalBody>
-          <Form onSubmit={addValidation.handleSubmit}>
+          <Form onSubmit={addValidation.handleSubmit}><fieldset disabled={!canEdit}>
             <Row>
               <Col md={6}>
                 <FormGroup>
@@ -853,15 +857,15 @@ const PersonelManagement = () => {
                 </FormGroup>
               </Col>
             </Row>
-            <Button color="primary" type="submit">
+            <Button hidden={!canEdit} color="primary" type="submit">
               Ekle
             </Button>
-          </Form>
+          </fieldset></Form>
         </ModalBody>
       </Modal>
 
       {/* Silme Onay Modal */}
-      <Modal isOpen={deleteModal} toggle={toggleDeleteModal}>
+      <Modal isOpen={deleteModal && canEdit} toggle={toggleDeleteModal}>
   <ModalHeader toggle={toggleDeleteModal}>Personel Sil</ModalHeader>
   <ModalBody class="p-4">
     <div class="bg-light rounded shadow-sm p-3 mb-4">

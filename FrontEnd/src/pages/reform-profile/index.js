@@ -265,7 +265,7 @@ const ProfilePage = () => {
                                         <Col md={6}>
                                             <div className="mb-3">
                                                 <Label className="form-label text-muted">Rol</Label>
-                                                <div className="fw-medium">{user.role === 'admin' ? 'Yönetici' : 'İzleyici'}</div>
+                                                <div className="fw-medium">{user.roleName || ({admin:'Yönetici',operator:'Operasyon',viewer:'Salt okunur'}[user.role] || 'Kısıtlı kullanıcı')}</div>
                                             </div>
                                         </Col>
                                         <Col md={6}>

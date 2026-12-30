@@ -1,3 +1,4 @@
+import {mayRead,mayWrite} from '../../../access';
 import React, { useEffect, useState, useCallback } from "react";
 import {
   Container,
@@ -28,6 +29,7 @@ const ReformProductList = () => {
   document.title = "Ürünler | Reform Panel";
   
   const pb = usePocketBase();
+  const canEdit=mayWrite(pb,'products');
   const navigate = useNavigate();
   const [products, setProducts] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
@@ -75,7 +77,6 @@ const ReformProductList = () => {
         expand: 'supplier,category_relation',
         filter: filter,
       });
-      console.log("Fetched products:", resultList.items);
       setTotal(resultList.totalItems);
       if (page > 1 && !resultList.items.length) setPage(Math.max(1,resultList.totalPages));
       setProducts(resultList.items);
@@ -94,11 +95,11 @@ const ReformProductList = () => {
   }, [debouncedFetchProducts]);
 
   const fetchSuppliers = async () => {
+    if(!mayRead(pb,'suppliers'))return;
     try {
       const resultList = await pb.collection('supplier').getList(1, 50, {
         sort: 'supplier_name',
       });
-      console.log("Fetched suppliers:", resultList.items);
       setSuppliers(resultList.items);
     } catch (error) {
       console.error("Error fetching suppliers:", error);
@@ -107,11 +108,10 @@ const ReformProductList = () => {
 
   const fetchCategories = async () => {
     try {
-      const resultList = await pb.collection('category').getList(1, 50, {
+      const items = await pb.collection('category').getFullList( {
         sort: 'category_type',
       });
-      console.log("Fetched categories:", resultList.items);
-      setCategories(resultList.items);
+      setCategories(items);
     } catch (error) {
       console.error("Error fetching categories:", error);
     }
@@ -124,6 +124,7 @@ const ReformProductList = () => {
   };
 
   const handleDeleteProduct = async () => {
+    if(!canEdit)return;
     if (productToDelete) {
       try {
         await pb.collection('products').delete(productToDelete.id);
@@ -170,6 +171,7 @@ const ReformProductList = () => {
   };
 
   const handleBulkDelete = async () => {
+    if(!canEdit)return;
     try {
       await Promise.all(selectedProducts.map(id => pb.collection('products').delete(id)));
       fetchProducts();
@@ -247,7 +249,7 @@ const ReformProductList = () => {
                     placeholder="Tedarikçi"
                     isClearable
                   />
-                  <div className="records-actions">{selectedProducts.length > 0 && (
+                  <div hidden={!canEdit} className="records-actions">{selectedProducts.length > 0 && (
                       <>
                         <Button color="danger" className="me-2" onClick={() => setBulkDeleteModal(true)}>
                           <i className="ri-delete-bin-line align-bottom me-1"></i> Seçilenleri sil
@@ -269,7 +271,7 @@ const ReformProductList = () => {
                           <div className="form-check">
                             <Input 
                               className="form-check-input" 
-                              type="checkbox" aria-label="Kayıt seç"
+                              disabled={!canEdit} type="checkbox" aria-label="Kayıt seç"
                               id="checkAll" 
                               onChange={handleSelectAllProducts}
                               checked={selectedProducts.length === products.length && products.length > 0}
@@ -300,7 +302,7 @@ const ReformProductList = () => {
                             <div className="form-check">
                               <Input 
                                 className="form-check-input" 
-                                type="checkbox" aria-label="Kayıt seç"
+                                disabled={!canEdit} type="checkbox" aria-label="Kayıt seç"
                                 onChange={() => handleSelectProduct(product.id)}
                                 checked={selectedProducts.includes(product.id)}
                               />
@@ -331,11 +333,11 @@ const ReformProductList = () => {
                                 <DropdownItem tag={Link} to={`/reform-products/detail/${product.id}`}>
                                   <i className="ri-eye-fill align-bottom me-2 text-muted"></i> Görüntüle
                                 </DropdownItem>
-                                <DropdownItem tag={Link} to={`/reform-products/detail/${product.id}`}>
+                                <DropdownItem hidden={!canEdit} tag={Link} to={`/reform-products/detail/${product.id}`}>
                                   <i className="ri-pencil-fill align-bottom me-2 text-muted"></i> Düzenle
                                 </DropdownItem>
-                                <DropdownItem divider />
-                                <DropdownItem href="#" onClick={(e) => {
+                                <DropdownItem hidden={!canEdit} divider />
+                                <DropdownItem hidden={!canEdit} href="#" onClick={(e) => {
                                   e.preventDefault();
                                   setProductToDelete(product);
                                   setDeleteModal(true);
@@ -367,11 +369,11 @@ const ReformProductList = () => {
         </Row>
       </Container>
       <DeleteModal
-        show={deleteModal}
+        show={deleteModal && canEdit}
         onDeleteClick={handleDeleteProduct}
         onCloseClick={() => setDeleteModal(false)}
       />
-      <Modal isOpen={bulkDeleteModal} toggle={() => setBulkDeleteModal(!bulkDeleteModal)}>
+      <Modal isOpen={bulkDeleteModal && canEdit} toggle={() => setBulkDeleteModal(!bulkDeleteModal)}>
         <ModalBody>
           Seçili ürünleri silmek istediğinizden emin misiniz?
         </ModalBody>

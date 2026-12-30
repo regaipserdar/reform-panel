@@ -1,4 +1,4 @@
-import { createTestHarness } from 'wrangler';
+import { createTestHarness, unstable_splitSqlQuery } from 'wrangler';
 import { readFileSync, readdirSync } from 'node:fs';
 import { hash } from 'bcryptjs';
 
@@ -11,10 +11,8 @@ export async function fixture(password) {
     for (const file of readdirSync('migrations')
       .filter((x) => x.endsWith('.sql'))
       .sort()) {
-      const statements = readFileSync('migrations/' + file, 'utf8')
-        .split(';')
-        .map((s) => s.trim())
-        .filter(Boolean);
+      // Use Wrangler's parser so punctuation inside note text stays in the SQL literal.
+      const statements = unstable_splitSqlQuery(readFileSync('migrations/' + file, 'utf8'));
       await DB.batch(statements.map((s) => DB.prepare(s)));
     }
     const digest = (await hash(password, 10)).replace('$2b$', '$2a$');

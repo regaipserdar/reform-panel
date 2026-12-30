@@ -1,378 +1,74 @@
-import React, { useEffect, useState } from 'react';
-import {
-  Container,
-  Row,
-  Col,
-  Card,
-  CardBody,
-  Input,
-  Table,
-  UncontrolledDropdown,
-  DropdownToggle,
-  DropdownMenu,
-  DropdownItem,
-  Modal,
-  ModalHeader,
-  ModalBody,
-  Badge,
-} from 'reactstrap';
-import { Link, useNavigate } from 'react-router-dom';
-import { toast } from 'react-toastify';
+import {mayWrite} from '../../../access';
+import {isAdmin} from '../../../domain/access.mjs';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Modal, ModalBody, ModalFooter, ModalHeader } from 'reactstrap';
 import { usePocketBase } from '../../../PocketBaseContext';
-import BreadCrumb from '../../../Components/Common/BreadCrumb';
-import dayjs from 'dayjs';
+import { money, dateText } from '../InvoiceDetail/quote.mjs';
 
-const InvoiceList = () => {
-  document.title = 'Teklif Listesi | Reform Panel';
+const actions = { archive: 'Arşivle', unarchive: 'Arşivden çıkar', trash: 'Sil', restore: 'Geri al' };
+export default function InvoiceList() {
   const pb = usePocketBase();
-  const navigate = useNavigate();
-  //date
-  const formatDate = (date) => {
-    if (!date) return '-';
-    return dayjs(date).format('DD/MM/YYYY');
-  };
-  // State tanımlamaları
-  const [invoices, setInvoices] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [versionHistoryModal, setVersionHistoryModal] = useState(false);
-  const [selectedInvoice, setSelectedInvoice] = useState(null);
-  const [versionHistory, setVersionHistory] = useState([]);
-  const [deleteModal, setDeleteModal] = useState(false);
-  const [invoiceToDelete, setInvoiceToDelete] = useState(null);
-
-  // Helper fonksiyonlar
-  const renderCustomerInfo = (invoice) => {
-    if (!invoice.customerInfo) {
-      return '-'; // Müşteri bilgisi yoksa bir tire göster
-    }
-
-    return (
-      <div>
-        <Link
-          to={`/reform-customers/detail/${invoice.customerInfo.id}`}
-          className="text-primary"
-          style={{ textDecoration: 'none' }}
-        >
-          {invoice.customerInfo.name}
-        </Link>
-        <br />
-        <small className="text-muted">{invoice.customerInfo.customer_address || 'Adres belirtilmemiş'}</small>
-      </div>
-    );
-  };
-
-  const formatCurrency = (amount) => {
-    if (!amount) return '0,00 ₺';
-    return new Intl.NumberFormat('tr-TR', {
-      style: 'currency',
-      currency: 'TRY',
-    }).format(amount);
-  };
-
-  // fetchInvoices fonksiyonu
-  const fetchInvoices = async () => {
+  const admin=isAdmin(pb.authStore?.model),canEdit=mayWrite(pb,'invoices');
+  const [rows, setRows] = useState(null);
+  const [scope, setScope] = useState('active');
+  const [search, setSearch] = useState('');
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [pending, setPending] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const activeScope = useRef(scope);
+  const requestId = useRef(0);
+  activeScope.current = scope;
+  const load = useCallback(async () => {
+    if (activeScope.current !== scope) return;
+    const request = ++requestId.current;
     try {
-      setLoading(true);
-
-      const rows = await pb.collection('invoices').getFullList({ expand: 'customer', sort: '-updated' });
-      const query = searchTerm.trim().toLocaleLowerCase('tr');
-      setInvoices(
-        groupByOriginalInvoice(rows)
-          .filter((row) =>
-            [row.title, row.invoice_number, row.expand?.customer?.name].some((s) =>
-              s?.toLocaleLowerCase('tr').includes(query),
-            ),
-          )
-          .map((row) => ({ ...row, customerInfo: row.expand?.customer })),
-      );
-    } catch (error) {
-      console.error('Error fetching invoices:', error);
-      setInvoices([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchVersionHistory = async (originalId) => {
-    const rows = await pb.collection('invoices').getFullList({
-      filter: 'original_invoice = "' + originalId + '" || id = "' + originalId + '"',
-      expand: 'customer',
-      sort: '-version',
-    });
-    return rows.map((row) => ({ ...row, customerInfo: row.expand?.customer }));
-  };
-
-  const groupByOriginalInvoice = (items) => {
-    const groups = {};
-
-    items.forEach((invoice) => {
-      const key = invoice.original_invoice || invoice.id;
-      if (!groups[key]) {
-        groups[key] = [];
+      const items = await pb.collection('invoices').getFullList({ expand: 'customer', sort: '-updated', scope: scope === 'trash' ? 'trash' : undefined });
+      if (request !== requestId.current || activeScope.current !== scope) return;
+      const families = new Map();
+      for (const row of items) {
+        const root = row.original_invoice || row.id;
+        const current = families.get(root);
+        if (!current || row.version > current.version || (row.version === current.version && row.created > current.created)) families.set(root, row);
       }
-      groups[key].push(invoice);
-    });
-
-    return Object.values(groups).map((group) => {
-      return group.sort((a, b) => {
-        const versionDiff = (b.version || 0) - (a.version || 0);
-        if (versionDiff !== 0) return versionDiff;
-        return new Date(b.created) - new Date(a.created);
-      })[0];
-    });
-  };
-
-  const handleDelete = (invoice) => {
-    setInvoiceToDelete(invoice);
-    setDeleteModal(true);
-  };
-
-  const confirmDelete = async () => {
-    if (invoiceToDelete) {
-      try {
-        await pb.collection('invoices').delete(invoiceToDelete.id);
-        toast.success('Teklif başarıyla silindi');
-        setDeleteModal(false);
-        setInvoiceToDelete(null);
-        fetchInvoices();
-      } catch (error) {
-        console.error('Error deleting invoice:', error);
-        toast.error('Teklif silinirken bir hata oluştu');
-      }
-    }
-  };
-
-  // Event handlers
-  const handleVersionHistoryClick = async (invoice) => {
-    setSelectedInvoice(invoice);
-    const originalId = invoice.original_invoice || invoice.id;
-    const history = await fetchVersionHistory(originalId);
-    setVersionHistory(history);
-    setVersionHistoryModal(true);
-  };
-
-  // useEffect hooks
-  useEffect(() => {
-    const delaySearch = setTimeout(() => {
-      fetchInvoices();
-    }, 500);
-    return () => clearTimeout(delaySearch);
-  }, [searchTerm]);
-
-  // Status badge rengi için helper
-  const getStatusBadgeColor = (status) => {
-    switch (status) {
-      case 'Taslak':
-        return 'secondary';
-      case 'Beklemede':
-        return 'warning';
-      case 'Onaylandı':
-        return 'success';
-      case 'Reddedildi':
-        return 'danger';
-      case 'İptal Edildi':
-        return 'dark';
-      default:
-        return 'info';
-    }
-  };
-
-  // Render
-  return (
-    <div className="page-content">
-      <Container fluid>
-        <BreadCrumb title="Teklif Listesi" pageTitle="Teklifler" />
-        <Row>
-          <Col>
-            <Card>
-              <CardBody>
-                <div className="d-flex justify-content-between align-items-center mb-3">
-                  <div className="search-box">
-                    <Input
-                      type="text"
-                      className="form-control search"
-                      placeholder="Teklif no veya başlık ile ara..."
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                      style={{ width: '300px' }}
-                    />
-                  </div>
-                  <Link to="/reform-invoices/detail" className="btn btn-success">
-                    <i className="ri-add-line align-bottom me-1"></i> Yeni Teklif
-                  </Link>
-                </div>
-
-                {loading ? (
-                  <div className="text-center p-4">
-                    <div className="spinner-border text-primary" role="status">
-                      <span className="visually-hidden">Yükleniyor...</span>
-                    </div>
-                  </div>
-                ) : invoices.length === 0 ? (
-                  <div className="text-center p-4">
-                    <h4>Teklif Bulunamadı</h4>
-                    <p className="text-muted">
-                      {searchTerm
-                        ? 'Arama kriterlerine uygun teklif bulunamadı.'
-                        : 'Henüz hiç teklif oluşturulmamış.'}
-                    </p>
-                  </div>
-                ) : (
-                  <div className="table-responsive">
-                    <Table className="table-hover table-nowrap align-middle mb-0">
-                      <thead>
-                        <tr>
-                          <th>Teklif No</th>
-                          <th>Başlık</th>
-                          <th>Müşteri</th>
-                          <th>Tutar (TRY)</th>
-                          <th>Durum</th>
-                          <th>Ödeme Durumu</th>
-                          <th>Son Versiyon</th>
-                          <th>Tarih</th>
-                          <th>İşlemler</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {invoices.map((invoice) => (
-                          <tr
-                            key={invoice.id}
-                            onClick={() => navigate(`/reform-invoices/view/${invoice.id}`)}
-                            style={{ cursor: 'pointer' }}
-                          >
-                            <td>{invoice.invoice_number}</td>
-                            <td>{invoice.title}</td>
-                            <td>{renderCustomerInfo(invoice)}</td>
-                            <td>{formatCurrency(invoice.total_amount?.TRY)}</td>
-                            <td>
-                              <Badge color={getStatusBadgeColor(invoice.status)}>{invoice.status}</Badge>
-                            </td>
-                            <td>{invoice.payment_status}</td>
-                            <td>
-                              <Badge
-                                color="info"
-                                className="cursor-pointer"
-                                style={{ cursor: 'pointer' }}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleVersionHistoryClick(invoice);
-                                }}
-                              >
-                                v{invoice.version || 1}
-                              </Badge>
-                            </td>
-                            <td>{formatDate(invoice.invoice_date)}</td>
-                            <td>
-                              <UncontrolledDropdown onClick={(e) => e.stopPropagation()}>
-                                <DropdownToggle tag="button" className="btn btn-soft-secondary btn-sm">
-                                  <i className="ri-more-fill" />
-                                </DropdownToggle>
-                                <DropdownMenu className="dropdown-menu-end">
-                                  <DropdownItem
-                                    onClick={() => navigate(`/reform-invoices/view/${invoice.id}`)}
-                                  >
-                                    <i className="ri-eye-fill align-bottom me-2 text-muted"></i>
-                                    Görüntüle
-                                  </DropdownItem>
-                                  <DropdownItem
-                                    onClick={() => navigate(`/reform-invoices/detail/${invoice.id}`)}
-                                  >
-                                    <i className="ri-pencil-fill align-bottom me-2 text-muted"></i>
-                                    Düzenle
-                                  </DropdownItem>
-                                  <DropdownItem divider />
-                                  <DropdownItem className="text-danger" onClick={() => handleDelete(invoice)}>
-                                    <i className="ri-delete-bin-fill align-bottom me-2"></i>
-                                    Sil
-                                  </DropdownItem>
-                                </DropdownMenu>
-                              </UncontrolledDropdown>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </Table>
-                  </div>
-                )}
-              </CardBody>
-            </Card>
-          </Col>
-        </Row>
-
-        {/* Version History Modal */}
-        <Modal isOpen={versionHistoryModal} toggle={() => setVersionHistoryModal(false)} size="lg">
-          <ModalHeader toggle={() => setVersionHistoryModal(false)}>
-            Versiyon Geçmişi - {selectedInvoice?.title}
-          </ModalHeader>
-          <ModalBody>
-            <Table className="mb-0">
-              <thead>
-                <tr>
-                  <th>Versiyon</th>
-                  <th>Teklif No</th>
-                  <th>Müşteri</th>
-                  <th>Durum</th>
-                  <th>Versiyon Notu</th>
-                  <th>Tarih</th>
-                  <th>İşlem</th>
-                </tr>
-              </thead>
-              <tbody>
-                {versionHistory.map((version) => (
-                  <tr key={version.id}>
-                    <td>
-                      <Badge color="info">v{version.version || 1}</Badge>
-                    </td>
-                    <td>{version.invoice_number}</td>
-                    <td>{renderCustomerInfo(version)}</td>
-                    <td>
-                      <Badge color={getStatusBadgeColor(version.status)}>{version.status}</Badge>
-                    </td>
-                    <td>{version.version_note || '-'}</td>
-                    <td>{formatDate(version.invoice_date)}</td>
-                    <td>
-                      <button
-                        className="btn btn-soft-primary btn-sm"
-                        onClick={() => {
-                          setVersionHistoryModal(false);
-                          navigate(`/reform-invoices/view/${version.id}`);
-                        }}
-                      >
-                        <i className="ri-eye-line"></i>
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-          </ModalBody>
-        </Modal>
-
-        {/* Delete Confirmation Modal */}
-        <Modal isOpen={deleteModal} toggle={() => setDeleteModal(false)} centered>
-          <ModalHeader toggle={() => setDeleteModal(false)}>Teklifi Sil</ModalHeader>
-          <ModalBody className="text-center p-5">
-            <div className="text-danger mb-4">
-              <i className="ri-delete-bin-line display-4"></i>
-            </div>
-            <h4>Emin misiniz?</h4>
-            <p className="text-muted">
-              Bu teklifi silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.
-            </p>
-            <div className="hstack gap-2 justify-content-center mt-4">
-              <button className="btn btn-light" onClick={() => setDeleteModal(false)}>
-                Vazgeç
-              </button>
-              <button className="btn btn-danger" onClick={confirmDelete}>
-                Evet, Sil
-              </button>
-            </div>
-          </ModalBody>
-        </Modal>
-      </Container>
-    </div>
-  );
-};
-
-export default InvoiceList;
+      setRows([...families.values()]); setError('');
+    } catch (e) { if (request === requestId.current && activeScope.current === scope) setError(e.message); }
+  }, [pb, scope]);
+  useEffect(() => { document.title = 'Teklifler | Reform Panel'; setRows(null); load(); }, [load]);
+  const filtered = (rows || []).filter((row) => (scope === 'trash' || row.archived === (scope === 'archived')) &&
+    [row.title,row.invoice_number,row.expand?.customer?.name].some((value) => value?.toLocaleLowerCase('tr').includes(search.trim().toLocaleLowerCase('tr'))));
+  async function apply() {
+    if (busy || !admin) return;
+    setBusy(true); setError('');
+    try {
+      await pb.send(`/api/invoices/${pending.row.id}/${pending.action}`, { method: 'POST', body: {
+        expectedUpdated: pending.row.updated, expectedLatestId: pending.row.id,
+      } });
+      setNotice(pending.action === 'trash' ? 'Teklifin tüm sürümleri çöp kutusuna taşındı. Çöp kutusundan geri alabilirsiniz.' : 'Teklifin tüm sürümleri güncellendi.');
+      setPending(null); await load();
+    } catch (e) { setError(e.message); }
+    finally { setBusy(false); }
+  }
+  const feedback = error && <p role="alert" className="alert alert-danger">{error}</p>;
+  return <div className="page-content">
+    <div className="d-flex justify-content-between align-items-center mb-3"><h1 className="h3">Teklifler</h1><Link hidden={!canEdit} className="btn btn-primary" to="/reform-invoices/detail">Yeni teklif</Link></div>
+    {!pending && feedback}{notice && <p role="status" className="alert alert-success">{notice}</p>}
+    <div className="card card-body"><div className="d-flex gap-3 flex-wrap mb-3">
+      <input className="form-control" style={{ maxWidth: 350 }} aria-label="Teklif ara" placeholder="Teklif no, başlık veya müşteri ara" value={search} onChange={(e) => setSearch(e.target.value)} />
+      <select className="form-select w-auto" aria-label="Teklif görünümü" value={scope} onChange={(e) => setScope(e.target.value)}><option value="active">Aktif teklifler</option><option value="archived">Arşiv</option>{admin && <option value="trash">Çöp kutusu</option>}</select>
+      <button className="btn btn-light" onClick={load}>Yenile</button>
+    </div><div className="table-responsive"><table className="table align-middle"><thead><tr><th>Teklif no</th><th>Başlık / müşteri</th><th>Tutar</th><th>Durum / ödeme</th><th>Sürüm</th><th>Tarih</th><th>İşlem</th></tr></thead>
+      <tbody>{filtered.map((row) => <tr key={row.id}><td>{scope === 'trash' ? row.invoice_number : <Link to={'/reform-invoices/view/' + row.id}>{row.invoice_number}</Link>}</td>
+        <td>{row.title}<small className="d-block text-muted">{row.expand?.customer?.name || '—'}</small></td><td>{money(row.amount_try)}</td><td>{row.status}<small className="d-block">{row.payment_status}</small></td><td>V{row.version}</td><td>{dateText(row.invoice_date)}</td>
+        <td><div className="d-flex flex-wrap gap-2">{scope !== 'trash' && <Link className="btn btn-sm btn-light" to={'/reform-invoices/view/' + row.id}>Detay / geçmiş</Link>}
+          {admin && (scope === 'trash' ? ['restore'] : scope === 'archived' ? ['unarchive','trash'] : ['archive','trash']).map((action) =>
+            <button key={action} className={'btn btn-sm ' + (action === 'trash' ? 'btn-outline-danger' : 'btn-outline-primary')} onClick={() => { setError(''); setPending({ row, action }); }}>{actions[action]}</button>)}</div></td>
+      </tr>)}</tbody></table></div>{rows === null ? <p role="status">Teklifler yükleniyor…</p> : !filtered.length && <p>Bu görünümde teklif bulunamadı.</p>}</div>
+    <Modal isOpen={!!pending} toggle={busy ? undefined : () => setPending(null)}><ModalHeader>{pending && actions[pending.action]}</ModalHeader><ModalBody>
+      <p>{pending?.row.invoice_number} numaralı teklifin <strong>tüm sürümleri</strong> için işlem yapılacak.</p>
+      {pending?.action === 'trash' && <p>Teklif çöp kutusuna taşınacak. Kayıtlar ve sürüm geçmişi korunacak; daha sonra geri alabilirsiniz.</p>}
+      {pending?.action === 'archive' && <p>Arşivdeki teklif, arşivden çıkarılana kadar düzenlenemez.</p>}{feedback}
+    </ModalBody><ModalFooter><button className="btn btn-light" disabled={busy} onClick={() => setPending(null)}>Vazgeç</button><button className="btn btn-primary" disabled={busy} onClick={apply}>{pending && actions[pending.action]}</button></ModalFooter></Modal>
+  </div>;
+}

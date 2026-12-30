@@ -1,0 +1,15 @@
+ALTER TABLE vehicles ADD COLUMN responsible_name TEXT NOT NULL DEFAULT '';
+ALTER TABLE vehicles ADD COLUMN responsible_phone TEXT NOT NULL DEFAULT '';
+ALTER TABLE vehicle_maintenance ADD COLUMN assigned_personnel TEXT NOT NULL DEFAULT '';
+ALTER TABLE vehicle_maintenance ADD COLUMN responsible_name TEXT NOT NULL DEFAULT '';
+ALTER TABLE vehicle_maintenance ADD COLUMN responsible_phone TEXT NOT NULL DEFAULT '';
+ALTER TABLE vehicle_maintenance ADD COLUMN service_name TEXT NOT NULL DEFAULT '';
+ALTER TABLE vehicle_maintenance ADD COLUMN service_contact TEXT NOT NULL DEFAULT '';
+ALTER TABLE vehicle_maintenance ADD COLUMN service_phone TEXT NOT NULL DEFAULT '';
+ALTER TABLE vehicle_maintenance ADD COLUMN service_address TEXT NOT NULL DEFAULT '';
+ALTER TABLE vehicle_maintenance ADD COLUMN appointment_at TEXT NOT NULL DEFAULT '';
+ALTER TABLE vehicle_maintenance ADD COLUMN service_reference TEXT NOT NULL DEFAULT '';
+ALTER TABLE vehicle_maintenance ADD COLUMN priority TEXT NOT NULL DEFAULT 'Normal';
+ALTER TABLE vehicle_maintenance ADD COLUMN job_type TEXT NOT NULL DEFAULT 'Periyodik bakım';
+ALTER TABLE vehicle_maintenance ADD COLUMN cancellation_reason TEXT NOT NULL DEFAULT '';
+CREATE INDEX maintenance_status ON vehicle_maintenance(status,appointment_at);

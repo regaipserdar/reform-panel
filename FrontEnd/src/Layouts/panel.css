@@ -189,3 +189,11 @@
   .records-actions a {width:100%}
   .records-table.brief.products-table tr>:nth-child(4),.records-table.brief.customers-table tr>:nth-child(5) {display:none}
 }
+
+/* Group headings retain keyboard navigation; only permitted child links are rendered. */
+.panel-side{overflow:hidden}.panel-side nav{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:12px}
+.panel-side .panel-nav-group{margin:8px 0 12px}.panel-nav-heading{display:flex;align-items:center;justify-content:space-between;gap:4px;width:100%;border:0;background:transparent;padding:10px 10px 5px;text-align:left;color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase}.panel-nav-heading i{font-size:14px;width:14px}
+.panel-side .panel-nav-group a{min-height:37px;font-size:12px;gap:9px;padding:6px 10px}.panel-side .panel-nav-group a span{flex:1}.panel-side .group-home a{font-size:13px;min-height:41px}.panel-side .group-admin{border-top:1px solid var(--border);padding-top:8px}.panel-side .panel-read-icon{font-size:13px;width:13px;color:var(--muted)}
+.panel-read-notice{display:flex;align-items:center;gap:8px;padding:10px 14px;margin-bottom:18px;border:1px solid var(--border);border-radius:8px;background:var(--paper);color:var(--sub);font-size:12px}.panel-no-access{font-size:12px;color:var(--sub);padding:16px 10px}
+@media(min-width:900px){.compact .panel-nav-heading{display:none}.compact .panel-side .panel-read-icon{display:none}.compact .panel-nav-group{margin:10px 0}.compact .panel-side .panel-nav-group a{padding:8px 0}}
+.panel-shell [hidden],.modal [hidden]{display:none!important}

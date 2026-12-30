@@ -1,3 +1,4 @@
+import {homePath} from '../../domain/access.mjs';
 import React, { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { usePocketBase } from '../../PocketBaseContext';
@@ -30,7 +31,7 @@ export default function FirstPassword() {
         method: 'POST',
         body: { password, passwordConfirm },
       });
-      navigate(user.role === 'admin' ? '/reform-users' : '/reform-profile', { replace: true });
+      navigate(homePath(pb.authStore.model), { replace: true });
     } catch (e) {
       setError(e.message);
       setBusy(false);

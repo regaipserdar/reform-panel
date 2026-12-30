@@ -1,10 +1,11 @@
+import {mayWrite} from '../../../access';
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { usePocketBase } from '../../../PocketBaseContext';
 import BreadCrumb from '../../../Components/Common/BreadCrumb';
 
 export default function Suppliers() {
-  const pb=usePocketBase();
+  const pb=usePocketBase(),canEdit=mayWrite(pb,'suppliers');
   const [rows,setRows]=useState(null);
   const [query,setQuery]=useState('');
   const [error,setError]=useState(false);
@@ -19,14 +20,14 @@ export default function Suppliers() {
     <section className="card"><div className="card-body">
       <div className="records-tools">
         <input aria-label="Tedarikçi ara" className="form-control w-auto flex-grow-1" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Tedarikçi ara…"/>
-        <Link className="btn btn-primary" to="/reform-suppliers/detail"><i className="ri-add-line me-1"/> Tedarikçi ekle</Link>
+        <Link hidden={!canEdit} className="btn btn-primary" to="/reform-suppliers/detail"><i className="ri-add-line me-1"/> Tedarikçi ekle</Link>
       </div>
       {!filtered?.length ? <p className="my-4 text-center">{error?'Tedarikçiler yüklenemedi.':rows?'Tedarikçi bulunamadı.':'Yükleniyor…'}</p> :
       <div className="table-responsive"><table className="table table-hover table-nowrap">
         <thead><tr><th>Tedarikçi</th><th>İlgili kişi</th><th>Telefon</th><th>E-posta</th><th>İşlem</th></tr></thead>
         <tbody>{filtered.map(row=><tr key={row.id}><td><strong>{row.supplier_name}</strong></td>
           <td>{row.contact_person || '—'}</td><td>{row.contact_phone || '—'}</td><td>{row.contact_email || '—'}</td>
-          <td><Link to={'/reform-suppliers/detail/'+row.id}>Düzenle</Link></td></tr>)}</tbody>
+          <td><Link to={'/reform-suppliers/detail/'+row.id}>{canEdit?'Düzenle':'Görüntüle'}</Link></td></tr>)}</tbody>
       </table></div>}
     </div></section>
   </div></div>;

@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Modal, ModalBody, ModalFooter, ModalHeader } from 'reactstrap';
 import { usePocketBase } from '../PocketBaseContext';
+import { Link } from 'react-router-dom';
+import AssignRole from './roles/AssignRole';
+import ResetPassword from '../Components/Common/ResetPassword';
 
 const fields = [
   ['name', 'Ad soyad', 'text', 'name'],
@@ -10,7 +13,7 @@ const fields = [
   ['passwordConfirm', 'Şifre tekrarı', 'password', 'new-password'],
 ];
 
-function NewUser({ close, created }) {
+function NewUser({ close, created, roles }) {
   const pb = usePocketBase();
   const [role, setRole] = useState('viewer');
   const [error, setError] = useState('');
@@ -60,7 +63,7 @@ function NewUser({ close, created }) {
               </div>
             ))}
           </div>
-          <p className="form-text">Şifre en az 10 karakter olmalı.</p>
+          <p className="form-text">Geçici şifre en az 10 karakter olmalı. İlk girişte değiştirilmesi istenir.</p>
           <label className="form-label" htmlFor="new-role">
             Yetki
           </label>
@@ -71,13 +74,10 @@ function NewUser({ close, created }) {
             value={role}
             onChange={(e) => setRole(e.target.value)}
           >
-            <option value="viewer">Kısıtlı kullanıcı</option>
-            <option value="admin">Yönetici</option>
+            {roles.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
           </select>
           <div className="form-text">
-            {role === 'admin'
-              ? 'Tüm iş kayıtlarını ve kullanıcıları yönetebilir.'
-              : 'Yalnızca kendi profilini görüntüleyebilir ve düzenleyebilir.'}
+            {roles.find(item=>item.id===role)?.description}
           </div>
         </ModalBody>
         <ModalFooter>
@@ -101,15 +101,14 @@ export default function Users() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [attempt, setAttempt] = useState(0);
+  const [resetUser, setResetUser] = useState(null);
+  const [roles,setRoles]=useState([]),[roleUser,setRoleUser]=useState(null);
   useEffect(() => {
     document.title = 'Kullanıcılar | Reform Panel';
     let active = true;
     setError('');
-    pb.collection('users')
-      .getList()
-      .then(({ items }) => {
-        if (active) setUsers(items);
-      })
+    Promise.all([pb.collection('users').getList(),pb.send('/api/admin/roles')])
+      .then(([{items},data])=>{if(active){setUsers(items);setRoles(data.items);}})
       .catch((e) => {
         if (active) setError(e.message);
       });
@@ -126,15 +125,16 @@ export default function Users() {
     setUsers((list) => [user, ...list]);
     setSearch('');
     setOpen(false);
-    setNotice(user.name + ' için hesap oluşturuldu. Kullanıcı e-posta adresi ve şifresiyle giriş yapabilir.');
+    setNotice(user.name + ' için hesap oluşturuldu. İlk girişte geçici şifresini değiştirmesi gerekecek.');
   }
   return (
     <div className="page-content">
       <div className="d-flex justify-content-between align-items-center gap-2 flex-wrap mb-4">
         <h1 className="h3 mb-0">Kullanıcılar</h1>
+        <Link className="btn btn-outline-primary" to="/reform-sessions">Oturumları görüntüle</Link>
         <button
           className="btn btn-primary"
-          disabled={!users}
+          disabled={!users || !roles.length}
           onClick={() => {
             setOpen(true);
             setNotice('');
@@ -184,6 +184,7 @@ export default function Users() {
                       <th>Kullanıcı adı</th>
                       <th>E-posta</th>
                       <th>Yetki</th>
+                      <th>Parola işlemleri</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -204,8 +205,13 @@ export default function Users() {
                                 : 'bg-secondary-subtle text-secondary')
                             }
                           >
-                            {u.role === 'admin' ? 'Yönetici' : 'Kısıtlı kullanıcı'}
+                            {roles.find(role=>role.id===u.role)?.name || 'Salt okunur'}
                           </span>
+                          {u.id!==pb.authStore.model.id && <button className="btn btn-sm btn-link d-block ps-0" onClick={()=>setRoleUser(u)}>Rolü değiştir</button>}
+                        </td>
+                        <td>{!!u.mustChangePassword && <small className="d-block text-warning">Şifre değişikliği bekleniyor</small>}
+                          {u.id === pb.authStore.model.id ? <Link to="/reform-profile">Şifremi değiştir</Link> :
+                            <button className="btn btn-sm btn-outline-primary" onClick={() => setResetUser(u)}>Geçici şifre ata</button>}
                         </td>
                       </tr>
                     ))}
@@ -219,7 +225,12 @@ export default function Users() {
           )}
         </div>
       </div>
-      {open && <NewUser close={() => setOpen(false)} created={created} />}
+      {open && <NewUser roles={roles} close={() => setOpen(false)} created={created} />}
+      {roleUser && <AssignRole pb={pb} user={roleUser} roles={roles} onClose={()=>setRoleUser(null)} onSaved={updated=>{setUsers(old=>old.map(user=>user.id===updated.id?{...user,...updated}:user));setRoleUser(null);setNotice('Kullanıcı rolü güncellendi.');}}/>}
+      {resetUser && <ResetPassword user={resetUser} close={() => setResetUser(null)} saved={(updated) => {
+        setUsers((list) => list.map((u) => u.id === updated.id ? { ...u, ...updated } : u));
+        setResetUser(null); setNotice('Geçici şifre atandı ve kullanıcının tüm oturumları kapatıldı.');
+      }} />}
     </div>
   );
 }

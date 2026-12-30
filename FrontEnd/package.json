@@ -1,6 +1,6 @@
 {
   "name": "reform-frontend",
-  "version": "1.2.0",
+  "version": "1.15.1",
   "private": true,
   "dependencies": {
     "@ckeditor/ckeditor5-build-classic": "^40.2.0",
@@ -12,6 +12,7 @@
     "@fullcalendar/list": "^6.1.10",
     "@fullcalendar/multimonth": "^6.1.10",
     "@fullcalendar/react": "^6.1.10",
+    "@fullcalendar/timegrid": "6.1.10",
     "@react-pdf-viewer/core": "^3.12.0",
     "@react-pdf-viewer/default-layout": "^3.12.0",
     "@react-pdf/renderer": "^4.2.1",
@@ -141,6 +142,7 @@
     "autoprefixer": "10.4.5"
   },
   "devDependencies": {
+    "@babel/plugin-proposal-private-property-in-object": "7.21.11",
     "@types/lodash": "^4.14.195",
     "@types/react-bootstrap-table2-paginator": "^2.1.2",
     "@types/react-bootstrap-table2-toolkit": "^2.1.7",

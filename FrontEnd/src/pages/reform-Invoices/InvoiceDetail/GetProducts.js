@@ -1,5 +1,7 @@
+import {optionalList,mayRead,mayWrite} from '../../../access';
 import React, { useEffect, useState } from 'react';
 import { Modal, ModalHeader, ModalBody } from 'reactstrap';
+import QuickCreateDialog from '../../../Components/Common/QuickCreateDialog';
 import { usePocketBase } from '../../../PocketBaseContext';
 import { currencies, normalize, convert, lineAmount, money } from './quote.mjs';
 
@@ -25,6 +27,7 @@ export default function GetProducts({ draft, update, pricing }) {
   const [manual, setManual] = useState(blank);
   const [catalog, setCatalog] = useState(null);
   const [error, setError] = useState('');
+  const [quickName,setQuickName]=useState(null);
   const { products, currency, rates } = draft;
   const setProducts = (products) => update({ products });
   const change = (i, data) => setProducts(products.map((p, j) => (j === i ? { ...p, ...data } : p)));
@@ -38,8 +41,7 @@ export default function GetProducts({ draft, update, pricing }) {
     if (mode !== 'list') return;
     let active = true;
     setError('');
-    pb.collection('products')
-      .getFullList({ sort: 'product_name' })
+    optionalList(pb,'products',{ sort: 'product_name' })
       .then((items) => {
         if (active) setCatalog(items);
       })
@@ -64,7 +66,7 @@ export default function GetProducts({ draft, update, pricing }) {
           >
             {selectOptions(currencies)}
           </select>
-          <button className="btn btn-soft-primary" onClick={() => setMode('list')}>
+          <button className="btn btn-soft-primary" onClick={() => setMode(mayRead(pb,'products')?'list':'manual')}>
             Ürün ekle
           </button>
         </div>
@@ -166,6 +168,7 @@ export default function GetProducts({ draft, update, pricing }) {
             ].map(([key, title]) => (
               <button
                 key={key}
+                disabled={key==='list' && !mayRead(pb,'products')}
                 className={'btn btn-' + (mode === key ? 'primary' : 'light')}
                 onClick={() => setMode(key)}
               >
@@ -175,6 +178,7 @@ export default function GetProducts({ draft, update, pricing }) {
           </div>
           {mode === 'list' ? (
             <>
+              {mayWrite(pb,'products') && <button type="button" className="btn btn-soft-primary mb-3" disabled={!catalog || !!error} onClick={()=>setQuickName(search.trim())}>+ Yeni ürün kartı ekle</button>}
               <input
                 type="search"
                 className="form-control mb-2"
@@ -273,6 +277,7 @@ export default function GetProducts({ draft, update, pricing }) {
           )}
         </ModalBody>
       </Modal>
+      {quickName!==null && <QuickCreateDialog pb={pb} kind="products" initialName={quickName} options={(catalog || []).map(record=>({value:record.id,label:record.product_name,record}))} onClose={()=>setQuickName(null)} onSaved={record=>{setCatalog(old=>[...(old || []).filter(p=>p.id!==record.id),record]);setQuickName(null);if(products.some(p=>p.id===record.id)){setMode('');return;}add({id:record.id,product_name:record.product_name,product_code:record.product_code,quantity:1,selectedStockType:record.stock_type || 'Adet',unitPrice:record.sales_price_incl_vat,currency:normalize(record.currency)});}}/>}
     </section>
   );
 }

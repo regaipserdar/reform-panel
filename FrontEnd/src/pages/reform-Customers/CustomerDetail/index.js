@@ -1,3 +1,5 @@
+import CustomerWorkOrders from '../../work-orders/CustomerWorkOrders';
+import {mayWrite,Access} from '../../../access';
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
@@ -23,10 +25,12 @@ const CustomerDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const pb = usePocketBase();
+  const canEdit=mayWrite(pb,'customers');
   const [activeTab, setActiveTab] = useState("1");
   const [personnel, setPersonnel] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [isEditing, setIsEditing] = useState(false);
+  const [editing, setIsEditing] = useState(false);
+  const isEditing=editing && canEdit;
   const [stats, setStats] = useState({
     totalInvoices: 0,
     totalEvents: 0,
@@ -78,6 +82,7 @@ const CustomerDetails = () => {
     },
     validationSchema,
     onSubmit: async (values) => {
+      if(!canEdit)return;
       try {
         await pb.collection('customers').update(id, values);
         setAlert({
@@ -154,6 +159,7 @@ const CustomerDetails = () => {
   }, [id, pb]);
 
   const handleFileUpload = async (result, field) => {
+    if(!canEdit)return;
     try {
       if (result) {
         // Update formik state with the new files
@@ -176,6 +182,7 @@ const CustomerDetails = () => {
   };
 
   const handleDeleteFile = async (field, filename) => {
+    if(!canEdit)return;
     try {
       const updatedFiles = formik.values[field].filter(f => f !== filename);
       const updateData = { [field]: updatedFiles };
@@ -399,7 +406,7 @@ const CustomerDetails = () => {
                       </Button>
                     </>
                   ) : (
-                    <Button color="primary" size="sm" onClick={() => setIsEditing(true)}>
+                    <Button hidden={!canEdit} color="primary" size="sm" onClick={() => setIsEditing(true)}>
                       <i className="ri-edit-line align-bottom me-1"></i> Düzenle
                     </Button>
                   )}
@@ -498,6 +505,7 @@ const CustomerDetails = () => {
                       Teklifler
                     </NavLink>
                   </NavItem>
+                  <Access module="jobs"><NavItem><NavLink style={{cursor:"pointer"}} className={activeTab === "6" ? "active" : ""} onClick={()=>setActiveTab("6")}>İşler ve belgeler</NavLink></NavItem></Access>
                 </Nav>
 
                 <TabContent activeTab={activeTab} className="pt-4">
@@ -567,7 +575,7 @@ const CustomerDetails = () => {
                         </Form>
                       </Col>
                       <Col lg={4}>
-                        <CustomerPersonnel pb={pb} customerId={id} isEditing={isEditing} />
+                        <Access module="personnel"><CustomerPersonnel pb={pb} customerId={id} isEditing={isEditing} /></Access>
                       </Col>
                     </Row>
                   </TabPane>
@@ -664,7 +672,7 @@ const CustomerDetails = () => {
                   <TabPane tabId="4">
                     <Row>
                       <Col>
-                        <CustomerEvents pb={pb} customerId={id} />
+                        <Access module="calendar"><CustomerEvents pb={pb} customerId={id} /></Access>
                       </Col>
                     </Row>
                   </TabPane>
@@ -672,10 +680,11 @@ const CustomerDetails = () => {
                   <TabPane tabId="5">
                     <Row>
                       <Col>
-                        <CustomerQuotes pb={pb} customerId={id} />
+                        <Access module="invoices"><CustomerQuotes pb={pb} customerId={id} /></Access>
                       </Col>
                     </Row>
                   </TabPane>
+                  <TabPane tabId="6">{activeTab === "6" && <Access module="jobs"><CustomerWorkOrders pb={pb} customerId={id}/></Access>}</TabPane>
                 </TabContent>
               </CardBody>
             </Card>

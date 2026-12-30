@@ -27,7 +27,8 @@ try {
   const names = db.prepare("SELECT name FROM _collections WHERE substr(name,1,1) != '_'").all();
   if (names.some(({ name }) => !Object.hasOwn(schema, name))) throw Error('Unknown source collection');
   for (const [table, { id, fields }] of Object.entries(schema)) {
-    if (!verify && (await DB.prepare('SELECT id FROM ' + table + ' LIMIT 1').first())) {
+    if (['product_templates','quote_note_templates'].includes(table)) continue; // Native catalog seeds have no PocketBase counterpart.
+    if (!verify && (await DB.prepare('SELECT id FROM ' + table + (table==='category'?" WHERE catalog_key=''":'') + ' LIMIT 1').first())) {
       throw Error('Target is not empty. Use --verify to compare without writing.');
     }
     const columns = db
@@ -35,6 +36,8 @@ try {
       .all()
       .map((c) => c.name)
       .filter((k) => k !== 'tokenKey');
+    // This collection was introduced after the PocketBase migration.
+    if (table === 'vehicle_maintenance' && !columns.length) continue;
     if (columns.some((k) => !['id', 'created', 'updated'].includes(k) && !Object.hasOwn(fields, k))) {
       throw Error('Unmapped column in ' + table);
     }
@@ -72,7 +75,7 @@ try {
     if (writes.length) await DB.batch(writes);
   }
   for (const { table, columns, records } of rows) {
-    const { results } = await DB.prepare('SELECT * FROM ' + table).all();
+    const { results } = await DB.prepare('SELECT * FROM ' + table + (table==='category'?" WHERE catalog_key=''":'')).all();
     const index = new Map(results.map((r) => [r.id, r]));
     if (
       records.length !== index.size ||

@@ -27,8 +27,25 @@ import ServiceDetail from '../pages/ServiceDetail';
 
 import FirstPassword from '../pages/Authentication/FirstPassword';
 import Users from '../pages/Users';
+import Sessions from '../pages/Sessions';
+import Vehicles from '../pages/Vehicles';
+import Inventory from '../pages/Inventory';
+import Roles from '../pages/roles';
+import QuoteNotes from '../pages/quote-notes';
+
+import WorkOrders from '../pages/work-orders';
+import Accounting from '../pages/accounting';
+import ActivityLog from '../pages/ActivityLog';
 
 const authProtectedRoutes = [
+  { path: '/reform-activity', component: <ActivityLog /> },
+  { path: '/reform-accounting', component: <Accounting /> },
+  { path: '/reform-work-orders/:id?', component: <WorkOrders /> },
+  { path: '/reform-roles', component: <Roles /> },
+  { path: '/reform-quote-notes', component: <QuoteNotes /> },
+  { path: '/reform-sessions', component: <Sessions /> },
+  { path: '/reform-vehicles', component: <Vehicles /> },
+  { path: '/reform-inventory', component: <Inventory /> },
   { path: '/reform-users', component: <Users /> },
   { path: '/reform-suppliers/list', component: <Suppliers /> },
   { path: '/reform-suppliers/detail/:id?', component: <SupplierDetail /> },

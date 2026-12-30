@@ -1,10 +1,19 @@
-import React, { useContext, useEffect, useState } from 'react';
-import { pb } from './panelApi';
+import React, { useContext, useEffect, useState, useMemo } from 'react';
+import { pb, refreshSession } from './panelApi';
 
 export const PocketBaseContext = React.createContext(null);
 
 export const PocketBaseProvider = ({ children }) => {
   const [state, setState] = useState('loading');
+  const [revision,setRevision]=useState(0);
+  const context=useMemo(()=>({...pb}),[revision]);
+  useEffect(()=>pb.authStore.subscribe(()=>setRevision(value=>value+1)),[]);
+  useEffect(()=>{
+    const refresh=()=>{if(document.visibilityState!=='hidden' && pb.authStore.isValid)refreshSession().catch(()=>{});};
+    window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);
+    const timer=setInterval(refresh,30000);
+    return ()=>{clearInterval(timer);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);};
+  },[]);
   useEffect(() => {
     pb.send('/api/session').then(({user}) => {
       pb.authStore.model = user;
@@ -13,7 +22,7 @@ export const PocketBaseProvider = ({ children }) => {
   }, []);
   if (state === 'loading') return <p role="status">Oturum kontrol ediliyor…</p>;
   if (state === 'error') return <p role="alert">Panel sunucusuna bağlanılamadı. Lütfen sayfayı yenileyin.</p>;
-  return <PocketBaseContext.Provider value={pb}>{children}</PocketBaseContext.Provider>;
+  return <PocketBaseContext.Provider value={context}>{children}</PocketBaseContext.Provider>;
 };
 
 export const usePocketBase = () => {

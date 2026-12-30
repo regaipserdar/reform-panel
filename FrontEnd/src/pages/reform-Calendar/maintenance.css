@@ -1,0 +1,12 @@
+.fc .maintenance-event { background:#e9f0ff!important;border-color:#7297dd!important;color:#254eb5!important;cursor:pointer; }
+.fc .maintenance-event .fc-event-main,.fc .maintenance-event .fc-event-title,.fc .maintenance-event .fc-event-time { color:inherit!important; }
+.fc .maintenance-event .fc-event-time { display:inline-block!important;white-space:nowrap; }
+.fc .maintenance-completed { background:#e9f5ef!important;border-color:#79b69c!important;color:#187558!important; }
+.fc .maintenance-cancelled { background:#f3f4f6!important;border-color:#a6afbd!important;color:#68758a!important; }
+.fc .maintenance-cancelled .fc-event-title { text-decoration:line-through; }
+.calendar-maintenance-note { padding:14px;border:1px solid var(--border,#e2e7ef);border-radius:8px;font-size:12px;line-height:1.7;background:var(--paper,#fff);color:var(--sub,#55657e);margin-bottom:20px; }
+.calendar-maintenance-note strong { display:block;color:var(--text,#192944);margin-bottom:5px; }
+.calendar-maintenance-note small { display:block;color:var(--muted,#657693);font-size:10px;margin-top:8px; }
+[data-bs-theme="dark"] .fc .maintenance-event { background:#233d65!important;border-color:#5279b2!important;color:#c0d5ff!important; }
+[data-bs-theme="dark"] .fc .maintenance-completed { background:#203d35!important;color:#79d3ac!important; }
+[data-bs-theme="dark"] .fc .maintenance-cancelled { background:#252e3d!important;color:#abbcd4!important; }

@@ -1,3 +1,4 @@
+import {mayRead,mayWrite} from '../../../access';
 import React, { useEffect, useState, useCallback } from "react";
 import {
   Container,
@@ -35,6 +36,7 @@ const truncateText = (text, maxLength = 50) => {
 const CustomerList = () => {
   document.title = "Müşteriler | Reform Panel";
   const pb = usePocketBase();
+  const canEdit=mayWrite(pb,'customers');
   const navigate = useNavigate();
   const [customers, setCustomers] = useState([]);
   const [personnel, setPersonnel] = useState([]);
@@ -98,6 +100,7 @@ const CustomerList = () => {
   }, [debouncedFetchCustomers]);
 
   const fetchPersonnel = async () => {
+    if(!mayRead(pb,'personnel'))return;
     try {
       const resultList = await pb.collection('personel').getList(1, 50, {
         sort: 'name',
@@ -115,6 +118,7 @@ const CustomerList = () => {
   };
 
   const handleDeleteCustomer = async () => {
+    if(!canEdit)return;
     if (customerToDelete) {
       try {
         await pb.collection('customers').delete(customerToDelete.id);
@@ -161,6 +165,7 @@ const CustomerList = () => {
   };
 
   const handleBulkDelete = async () => {
+    if(!canEdit)return;
     try {
       await Promise.all(selectedCustomers.map(id => pb.collection('customers').delete(id)));
       fetchCustomers();
@@ -232,7 +237,7 @@ const CustomerList = () => {
                     placeholder="İlgili kişi"
                     isClearable
                   />
-                  <div className="records-actions">{selectedCustomers.length > 0 && (
+                  <div hidden={!canEdit} className="records-actions">{selectedCustomers.length > 0 && (
                       <>
                         <Button color="danger" className="me-2" onClick={() => setBulkDeleteModal(true)}>
                           <i className="ri-delete-bin-line align-bottom me-1"></i> Seçilenleri Sil
@@ -254,7 +259,7 @@ const CustomerList = () => {
                           <div className="form-check">
                             <Input
                               className="form-check-input"
-                              type="checkbox" aria-label="Kayıt seç"
+                              disabled={!canEdit} type="checkbox" aria-label="Kayıt seç"
                               id="checkAll"
                               onChange={handleSelectAllCustomers}
                               checked={selectedCustomers.length === customers.length && customers.length > 0}
@@ -278,7 +283,7 @@ const CustomerList = () => {
                             <div className="form-check">
                               <Input
                                 className="form-check-input"
-                                type="checkbox" aria-label="Kayıt seç"
+                                disabled={!canEdit} type="checkbox" aria-label="Kayıt seç"
                                 onChange={() => handleSelectCustomer(customer.id)}
                                 checked={selectedCustomers.includes(customer.id)}
                               />
@@ -314,11 +319,11 @@ const CustomerList = () => {
                                 <DropdownItem onClick={() => navigate(`/reform-Customers/detail/${customer.id}`)}>
                                   <i className="ri-eye-fill align-bottom me-2 text-muted"></i> Görüntüle
                                 </DropdownItem>
-                                <DropdownItem onClick={() => navigate(`/reform-Customers/detail/${customer.id}`)}>
+                                <DropdownItem hidden={!canEdit} onClick={() => navigate(`/reform-Customers/detail/${customer.id}`)}>
                                   <i className="ri-pencil-fill align-bottom me-2 text-muted"></i> Düzenle
                                 </DropdownItem>
-                                <DropdownItem divider />
-                                <DropdownItem onClick={() => {
+                                <DropdownItem hidden={!canEdit} divider />
+                                <DropdownItem hidden={!canEdit} onClick={() => {
                                   setCustomerToDelete(customer);
                                   setDeleteModal(true);
                                 }}>
@@ -349,11 +354,11 @@ const CustomerList = () => {
         </Row>
       </Container>
       <DeleteModal
-        show={deleteModal}
+        show={deleteModal && canEdit}
         onDeleteClick={handleDeleteCustomer}
         onCloseClick={() => setDeleteModal(false)}
       />
-      <Modal isOpen={bulkDeleteModal} toggle={() => setBulkDeleteModal(!bulkDeleteModal)}>
+      <Modal isOpen={bulkDeleteModal && canEdit} toggle={() => setBulkDeleteModal(!bulkDeleteModal)}>
         <ModalBody>
           Seçili müşterileri silmek istediğinizden emin misiniz?
         </ModalBody>

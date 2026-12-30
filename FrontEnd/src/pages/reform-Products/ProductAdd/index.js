@@ -1,7 +1,8 @@
-import React, { useState, useContext, useEffect } from "react";
-import { useNavigate, Link } from "react-router-dom";
-import { Card, CardBody, Col, Container, Form, Input, Label, Row, FormFeedback, CardHeader } from "reactstrap";
-import Select from '../../../Components/Common/TurkishSelect';
+import {optionalList,mayRead,mayWrite} from '../../../access';
+import React, { useState, useContext, useEffect, useRef } from "react";
+import { useNavigate, useLocation, Link } from "react-router-dom";
+import { Card, CardBody, Col, Container, Form, Input, Label, Row, FormFeedback } from "reactstrap";
+import Select from '../../../Components/Common/CreateOptionSelect';
 import { useFormik } from "formik";
 import * as Yup from "yup";
 import { PocketBaseContext } from '../../../PocketBaseContext';
@@ -11,35 +12,45 @@ import { CKEditor } from "@ckeditor/ckeditor5-react";
 import '@ckeditor/ckeditor5-build-classic/build/translations/tr';
 import ClassicEditor from "@ckeditor/ckeditor5-build-classic";
 import { toast } from "react-toastify";
+import SupplierQuickCreate from './SupplierQuickCreate';
+import ProductCatalogFields from '../catalog/ProductCatalogFields';
 
 const ProductAdd = () => {
   document.title = "Ürün Ekle | Reform Panel";
   const navigate = useNavigate();
+  const location = useLocation();
+  const submitting = useRef(false);
   const pb = useContext(PocketBaseContext);
   const [selectedSupplier, setSelectedSupplier] = useState(null);
   const [supplierOptions, setSupplierOptions] = useState([]);
+  const [suppliersLoading, setSuppliersLoading] = useState(true);
+  const [supplierLoadError, setSupplierLoadError] = useState('');
+  const [supplierAttempt, setSupplierAttempt] = useState(0);
+  const [supplierSearch, setSupplierSearch] = useState('');
+  const [quickSupplierName, setQuickSupplierName] = useState(null);
+  const [supplierNotice, setSupplierNotice] = useState('');
   const [selectedFiles, setSelectedFiles] = useState([]);
 
   useEffect(() => {
-    fetchSuppliers();
-  }, []);
+    let active = true;
+    setSuppliersLoading(true); setSupplierLoadError('');
+    optionalList(pb,'supplier',{sort:'supplier_name'})
+      .then(records => { if (active) setSupplierOptions(records.map(supplier => ({value:supplier.id,label:supplier.supplier_name}))); })
+      .catch(error => { if (active) setSupplierLoadError(error.message || 'Tedarikçiler yüklenemedi.'); })
+      .finally(() => { if (active) setSuppliersLoading(false); });
+    return () => { active = false; };
+  }, [pb,supplierAttempt]);
 
-  const fetchSuppliers = async () => {
-    try {
-      const records = await pb.collection('supplier').getFullList({
-        sort: 'supplier_name',
-      });
-      setSupplierOptions(records.map(supplier => ({
-        value: supplier.id,
-        label: supplier.supplier_name
-      })));
-    } catch (error) {
-      console.error("Error fetching suppliers:", error);
-    }
+  const supplierSaved = (record,created) => {
+    const option = {value:record.id,label:record.supplier_name};
+    setSupplierOptions(old => [...old.filter(item => item.value!==option.value),option].sort((a,b) => a.label.localeCompare(b.label,'tr')));
+    setSelectedSupplier(option); setSupplierSearch(''); setQuickSupplierName(null);
+    setSupplierNotice(created?'Yeni tedarikçi eklendi ve ürün için seçildi.':'Mevcut tedarikçi ürün için seçildi.');
   };
 
   const validation = useFormik({
     initialValues: {
+      primary_category: "", category_relation: [], catalog_template: "", technical_specs: {}, stock_type: "", category_prefix: "",
       product_name: "",
       product_code: "",
       stock_quantity: "",
@@ -55,7 +66,8 @@ const ProductAdd = () => {
     },
     validationSchema: Yup.object({
       product_name: Yup.string().required("Ürün adı zorunludur"),
-      product_code: Yup.string().required("Ürün kodu zorunludur"),
+      primary_category: Yup.string().required("Ana kategori seçin"),
+      product_code: Yup.string().test("code", "Ürün kodu girin veya önekli bir kategori seçin", function(value) { return !!this.parent.category_prefix || !!value?.trim(); }),
       stock_quantity: Yup.number().required("Stok miktarı zorunludur"),
       kdv_vat_rate: Yup.number().required("KDV oranı zorunludur"),
       currency: Yup.string().required("Para birimi zorunludur"),
@@ -65,30 +77,30 @@ const ProductAdd = () => {
       sales_price_incl_vat: Yup.number().required("KDV dahil satış fiyatı zorunludur")
     }),
     onSubmit: async (values) => {
+      if (submitting.current) return;
+      submitting.current = true;
       try {
         const formData = new FormData();
 
         Object.keys(values).forEach(key => {
-          if (values[key] !== null && values[key] !== undefined) {
-            formData.append(key, values[key]);
+          if (key!=="category_prefix" && values[key] !== null && values[key] !== undefined) {
+            formData.append(key, typeof values[key] === "object" ? JSON.stringify(values[key]) : values[key]);
           }
         });
 
-        if (selectedSupplier) {
-          formData.append("supplier", selectedSupplier.value);
-        }
+        formData.set("supplier", selectedSupplier?.value || "");
 
         if (selectedFiles.length > 0) {
           formData.append("picture", selectedFiles[0].file, selectedFiles[0].name);
         }
 
-        const record = await pb.collection('products').create(formData);
+        await pb.collection('products').create(formData);
         toast.success("Ürün başarıyla eklendi");
         navigate("/reform-products/list");
       } catch (error) {
         console.error("Error adding product:", error);
-        toast.error("Ürün eklenirken bir hata oluştu. Lütfen tekrar deneyin.");
-      }
+        toast.error(error.message || "Ürün eklenirken bir hata oluştu. Lütfen tekrar deneyin.");
+      } finally { submitting.current = false; }
     }
   });
 
@@ -145,6 +157,8 @@ const ProductAdd = () => {
               <Col lg={8}>
                 <Card>
                   <CardBody>
+                    <ProductCatalogFields pb={pb} value={validation.values} onChange={values=>validation.setValues(values)} initialTemplate={new URLSearchParams(location.search).get("template") || ""}/>
+                    {validation.touched.primary_category && validation.errors.primary_category && <p role="alert" className="text-danger">{validation.errors.primary_category}</p>}
                     <h4 className="card-title mb-4">Ürün Bilgileri</h4>
                     <Row>
                       <Col md={6}>
@@ -170,7 +184,7 @@ const ProductAdd = () => {
                             type="text"
                             className="form-control"
                             id="product_code"
-                            placeholder="Ürün kodunu girin"
+                            placeholder={validation.values.category_prefix ? validation.values.category_prefix+"-00001 · Otomatik" : "Ürün kodunu girin"}
                             {...validation.getFieldProps('product_code')}
                             invalid={validation.touched.product_code && validation.errors.product_code}
                           />
@@ -393,17 +407,30 @@ const ProductAdd = () => {
                 </Card>
                 <Card>
                   <CardBody>
-                    <h4 className="card-title mb-4">Tedarikçi</h4>
+                    <div className="d-flex align-items-center justify-content-between gap-2 mb-4">
+                      <h4 className="card-title mb-0">Tedarikçi</h4>
+                      <button type="button" hidden={!mayWrite(pb,'suppliers')} className="btn btn-link product-supplier-add" disabled={suppliersLoading || !!supplierLoadError || validation.isSubmitting} onClick={() => setQuickSupplierName(supplierSearch.trim())}><i className="ri-add-line" aria-hidden="true"/>Yeni tedarikçi ekle</button>
+                    </div>
                     <div className="mb-3">
-                      <Label htmlFor="supplier" className="form-label">Tedarikçi Seçin</Label>
+                      <Label htmlFor="product-supplier" className="form-label">Tedarikçi Seçin</Label>
                       <Select
+                        createLabel="Yeni tedarikçi ekle"
+                        onCreate={mayWrite(pb,'suppliers') && !supplierLoadError?setQuickSupplierName:undefined}
                         id="supplier"
+                        inputId="product-supplier"
                         value={selectedSupplier}
-                        onChange={setSelectedSupplier}
+                        onChange={option => { setSelectedSupplier(option); setSupplierSearch(''); setSupplierNotice(''); }}
+                        onInputChange={(value,{action}) => { if (action==='input-change') setSupplierSearch(value); }}
                         options={supplierOptions}
+                        isClearable
+                        isLoading={suppliersLoading}
+                        isDisabled={!mayRead(pb,'suppliers') || suppliersLoading || validation.isSubmitting}
+                        noOptionsMessage={() => supplierLoadError?'Tedarikçi listesi yüklenemedi.':'Tedarikçi bulunamadı. “Yeni tedarikçi ekle” ile oluşturabilirsiniz.'}
                         className="react-select"
                         classNamePrefix="select"
                       />
+                      {supplierLoadError && <div className="product-supplier-message" role="alert">Tedarikçi listesi yüklenemedi. {supplierLoadError} <button type="button" className="btn btn-link btn-sm p-0" onClick={() => setSupplierAttempt(value => value+1)}>Yeniden dene</button></div>}
+                      {supplierNotice && <p className="product-supplier-message text-success mb-0" role="status">{supplierNotice}</p>}
                     </div>
                   </CardBody>
                 </Card>
@@ -425,8 +452,8 @@ const ProductAdd = () => {
                 </Card>
                 <Col>
                   <div className="d-grid gap-2">
-                    <button type="submit" size="lg" className="btn btn-primary">
-                      Ürün Ekle
+                    <button type="submit" size="lg" className="btn btn-primary" disabled={validation.isSubmitting}>
+                      {validation.isSubmitting?'Kaydediliyor…':'Ürün Ekle'}
                     </button>
                   </div>
                 </Col>
@@ -435,6 +462,7 @@ const ProductAdd = () => {
           </Form>
         </Container>
       </div>
+      {quickSupplierName!==null && mayWrite(pb,'suppliers') && <SupplierQuickCreate pb={pb} initialName={quickSupplierName} options={supplierOptions} onClose={() => setQuickSupplierName(null)} onSaved={supplierSaved}/>}
     </React.Fragment>
   );
 };
